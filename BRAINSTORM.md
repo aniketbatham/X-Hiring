@@ -1,7 +1,7 @@
-# HireTrack AI — Brainstorming
+# X Hiring (HireTrack AI) — Brainstorming
 
 ## Target users
-College students and early-career professionals.
+Anyone actively seeking a job — freshers, college students, career switchers, and experienced professionals.
 
 ## Problem
 Difficulty identifying suitable career opportunities and understanding skill gaps.

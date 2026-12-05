@@ -4,7 +4,7 @@
 **Smart Qualification Copilot, Auto-Tailored Resume Queue & Interview Confidence Coach**
 
 ## 1. Problem & Target User
-College students and early-career job seekers spend hours manually scanning roles, rewriting resume summaries for every application, and feeling anxious before technical interviews because they don't know which gaps interviewers will probe or how to structure confident answers.
+Job seekers across all experience levels (freshers, career switchers, and experienced professionals) spend hours manually scanning roles, rewriting resume summaries for every application, and feeling anxious before technical interviews because they don't know which gaps interviewers will probe or how to structure confident answers.
 
 ## 2. Alternatives Considered
 1. **Unattended background auto-submission:** Automatically submitting external job applications without user review. *Rejected* because it violates HireTrack AI's explicit non-goals and M7 human-in-the-loop safety boundaries, and risks inaccurate submissions.

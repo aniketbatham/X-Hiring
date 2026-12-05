@@ -35,7 +35,7 @@ export function SmartCopilot({
     "Python, SQL, FastAPI, Machine Learning, Git, Excel"
   );
   const [projectsSummary, setProjectsSummary] = useState(
-    "Built HireTrack AI career intelligence platform with FastAPI, SQLite, and React."
+    "Built X Hiring career intelligence platform with FastAPI, SQLite, and React."
   );
   const [targetRoles, setTargetRoles] = useState(
     "AI Engineer Intern, Junior Data Analyst, Backend Intern"
@@ -263,7 +263,7 @@ export function SmartCopilot({
       </section>
 
       <section className="card">
-        <h3>1. Student Qualification &amp; Automation Settings</h3>
+        <h3>1. Candidate Qualification &amp; Automation Settings</h3>
         <form onSubmit={(e) => void handleSaveProfile(e)}>
           <div className="grid-2">
             <div>
@@ -275,7 +275,7 @@ export function SmartCopilot({
               />
             </div>
             <div>
-              <label htmlFor="prof-degree">Degree / Qualification</label>
+              <label htmlFor="prof-degree">Qualification / Background</label>
               <input
                 id="prof-degree"
                 value={degree}
@@ -283,7 +283,7 @@ export function SmartCopilot({
               />
             </div>
             <div>
-              <label htmlFor="prof-grad">Graduation Year</label>
+              <label htmlFor="prof-grad">Experience / Graduation Year</label>
               <input
                 id="prof-grad"
                 value={graduationYear}

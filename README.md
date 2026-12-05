@@ -1,6 +1,6 @@
-# HireTrack AI
+# X Hiring (HireTrack AI)
 
-A local-first career intelligence application for college students and early-career professionals, built milestone-by-milestone (**M0–M10**) plus an **Independent Challenge Feature** (**Smart Qualification Copilot & Interview Confidence Coach**).
+A local-first career intelligence and job autopilot application for anyone seeking their next role — freshers, career switchers, students, and experienced professionals — built milestone-by-milestone (**M0–M10**) plus an **Independent Challenge Feature** (**Smart Qualification Copilot & Interview Confidence Coach**).
 
 ## Features
 - **Overview Dashboard & Theme Toggle (M9):** Live API/AI status, tracked application counts, unread Copilot match alerts, Intelligence Lab F1 summary, and Light/Dark mode.
