@@ -316,3 +316,63 @@ class MissionActionResolutionResponse(BaseModel):
     action: PendingMissionAction
     already_processed: bool
     application: ApplicationResponse | None = None
+
+
+EvidenceLabel = Literal[
+    "practical_experience",
+    "mention_only",
+    "negated",
+    "ambiguous",
+]
+
+
+class SkillEvidenceItem(BaseModel):
+    skill: str
+    label: EvidenceLabel
+    excerpt: str
+    supported: bool
+
+
+class EvaluationMethodMetrics(BaseModel):
+    method: Literal["keyword_baseline", "context_aware"]
+    tp: int
+    fp: int
+    fn: int
+    precision: float
+    recall: float
+    f1: float
+
+
+class EvaluationExampleResult(BaseModel):
+    example_id: str
+    split: Literal["development", "held_out"]
+    category: str
+    text: str
+    expected_skills: list[str]
+    baseline_predicted: list[str]
+    context_predicted: list[str]
+    baseline_fp: list[str]
+    baseline_fn: list[str]
+    context_fp: list[str]
+    context_fn: list[str]
+    evidence: list[SkillEvidenceItem]
+    context_is_exact_match: bool
+
+
+class EvaluationSplitSummary(BaseModel):
+    split: Literal["overall", "development", "held_out"]
+    example_count: int
+    baseline: EvaluationMethodMetrics
+    context_aware: EvaluationMethodMetrics
+
+
+class EvaluationResponse(BaseModel):
+    dataset_version: str
+    total_examples: int
+    development_count: int
+    held_out_count: int
+    splits: list[EvaluationSplitSummary]
+    examples: list[EvaluationExampleResult]
+    failure_cases: list[EvaluationExampleResult]
+    limitations: list[str]
+    proficiency_note: str

@@ -209,3 +209,61 @@ export interface MissionActionResolutionResponse {
   already_processed: boolean;
   application: ApplicationItem | null;
 }
+
+export type EvidenceLabel =
+  | "practical_experience"
+  | "mention_only"
+  | "negated"
+  | "ambiguous";
+
+export interface SkillEvidenceItem {
+  skill: string;
+  label: EvidenceLabel;
+  excerpt: string;
+  supported: boolean;
+}
+
+export interface EvaluationMethodMetrics {
+  method: "keyword_baseline" | "context_aware";
+  tp: number;
+  fp: number;
+  fn: number;
+  precision: number;
+  recall: number;
+  f1: number;
+}
+
+export interface EvaluationExampleResult {
+  example_id: string;
+  split: "development" | "held_out";
+  category: string;
+  text: string;
+  expected_skills: string[];
+  baseline_predicted: string[];
+  context_predicted: string[];
+  baseline_fp: string[];
+  baseline_fn: string[];
+  context_fp: string[];
+  context_fn: string[];
+  evidence: SkillEvidenceItem[];
+  context_is_exact_match: boolean;
+}
+
+export interface EvaluationSplitSummary {
+  split: "overall" | "development" | "held_out";
+  example_count: number;
+  baseline: EvaluationMethodMetrics;
+  context_aware: EvaluationMethodMetrics;
+}
+
+export interface EvaluationResponse {
+  dataset_version: string;
+  total_examples: number;
+  development_count: number;
+  held_out_count: number;
+  splits: EvaluationSplitSummary[];
+  examples: EvaluationExampleResult[];
+  failure_cases: EvaluationExampleResult[];
+  limitations: string[];
+  proficiency_note: string;
+}

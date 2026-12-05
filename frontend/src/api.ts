@@ -5,6 +5,7 @@ import type {
   ApplicationUpdatePayload,
   CareerAdvicePayload,
   CareerAdviceResponse,
+  EvaluationResponse,
   HealthResponse,
   MatchRequestPayload,
   MatchResponse,
@@ -146,4 +147,8 @@ export function rejectMissionAction(
     `/api/missions/${missionId}/actions/${actionId}/reject`,
     { method: "POST" }
   );
+}
+
+export function fetchEvaluationResults(): Promise<EvaluationResponse> {
+  return apiRequest<EvaluationResponse>("/api/evaluation/results");
 }

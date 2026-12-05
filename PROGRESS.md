@@ -47,3 +47,9 @@
 - **Artifacts created/updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/missions.py`, `backend/app/main.py`, `backend/tests/test_missions.py`, `frontend/src/components/MissionControl.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `27 passed` (offline mission, idempotent approve, reject without DB write, role permission enforcement, per-tool call cap, failed tool & timeout handling, mocked Gemini-assisted mission); `npm --prefix frontend test` -> `8 passed`; `npm --prefix frontend run build` -> succeeded.
 - **Next step:** M8 — Intelligence Lab & evaluation (`>= 24` labeled synthetic cases, dev/held-out split, baseline vs context-aware extraction, micro P/R/F1).
+
+## M8 — Intelligence Lab, Evaluation & Explainability
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/schemas.py`, `backend/app/services/evaluation.py`, `backend/app/main.py`, `backend/tests/test_evaluation.py`, `frontend/src/components/IntelligenceLab.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `31 passed` (28 synthetic cases across 14 dev + 14 held-out, manual 75/60/66.7 math check, negation/future-intent evidence labels, genuine failure cases preserved); `npm --prefix frontend test` -> `9 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** Independent Feature — Smart Qualification Copilot (auto-tailored resume drafts + notification feed + 1-click approve & apply) and Company-Specific Interview & Confidence Coach.

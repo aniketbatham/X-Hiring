@@ -379,4 +379,81 @@ describe("Resume Analyzer (M2)", () => {
     fireEvent.click(screen.getByRole("button", { name: /approve & save/i }));
     expect(await screen.findByText(/saved to tracker/i)).toBeInTheDocument();
   });
+
+  it("loads Intelligence Lab metrics and case inspector", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          dataset_version: "hiretrack-synth-eval-v1.0",
+          total_examples: 28,
+          development_count: 14,
+          held_out_count: 14,
+          splits: [
+            {
+              split: "overall",
+              example_count: 28,
+              baseline: {
+                method: "keyword_baseline",
+                tp: 50,
+                fp: 15,
+                fn: 2,
+                precision: 76.92,
+                recall: 96.15,
+                f1: 85.47,
+              },
+              context_aware: {
+                method: "context_aware",
+                tp: 49,
+                fp: 1,
+                fn: 3,
+                precision: 98.0,
+                recall: 94.23,
+                f1: 96.08,
+              },
+            },
+          ],
+          examples: [
+            {
+              example_id: "dev-01",
+              split: "development",
+              category: "negation_and_future_intent",
+              text: "Never worked with Python. Professional experience with SQL.",
+              expected_skills: ["sql"],
+              baseline_predicted: ["python", "sql"],
+              context_predicted: ["sql"],
+              baseline_fp: ["python"],
+              baseline_fn: [],
+              context_fp: [],
+              context_fn: [],
+              evidence: [
+                {
+                  skill: "python",
+                  label: "negated",
+                  excerpt: "Never worked with Python",
+                  supported: false,
+                },
+                {
+                  skill: "sql",
+                  label: "practical_experience",
+                  excerpt: "Professional experience with SQL",
+                  supported: true,
+                },
+              ],
+              context_is_exact_match: true,
+            },
+          ],
+          failure_cases: [],
+          limitations: ["Rule-based clause splitting limitation."],
+          proficiency_note: "Evidence only, not proficiency.",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /intelligence lab/i }));
+    expect(await screen.findByText("hiretrack-synth-eval-v1.0")).toBeInTheDocument();
+    expect(screen.getByText("96.08%")).toBeInTheDocument();
+    expect(screen.getByText(/python \[negated\]/i)).toBeInTheDocument();
+  });
 });

@@ -17,6 +17,7 @@ from app.schemas import (
     CareerAdviceRequest,
     CareerAdviceResponse,
     DeleteResponse,
+    EvaluationResponse,
     HealthResponse,
     MatchRequest,
     MatchResponse,
@@ -35,6 +36,7 @@ from app.services.applications import (
     list_applications,
     update_application,
 )
+from app.services.evaluation import run_evaluation
 from app.services.matcher import match_texts
 from app.services.missions import get_mission, resolve_mission_action, run_mission
 from app.services.opportunities import list_demo_opportunities, rank_opportunities
@@ -187,6 +189,11 @@ def approve_mission_action_endpoint(
     return result
 
 
+@app.get("/evaluation/results", response_model=EvaluationResponse)
+def get_evaluation_results_endpoint() -> EvaluationResponse:
+    return run_evaluation()
+
+
 @app.post(
     "/missions/{mission_id}/actions/{action_id}/reject",
     response_model=MissionActionResolutionResponse,
@@ -202,3 +209,8 @@ def reject_mission_action_endpoint(
     if result is None:
         raise HTTPException(status_code=404, detail="Mission action not found.")
     return result
+
+
+@app.get("/evaluation/results", response_model=EvaluationResponse)
+def get_evaluation_results_endpoint() -> EvaluationResponse:
+    return run_evaluation()
