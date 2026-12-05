@@ -116,6 +116,12 @@ def normalize_text(text: str) -> str:
     return " ".join(text.lower().split())
 
 
+def canonicalize_skill(skill: str) -> str:
+    """Normalize a skill name or alias to its canonical vocabulary key when known."""
+    normalized = normalize_text(skill)
+    return ALIAS_TO_CANONICAL.get(normalized, normalized)
+
+
 def extract_skills(text: str) -> list[str]:
     """Extract sorted unique canonical skills from text using boundary-aware matching."""
     normalized = normalize_text(text)

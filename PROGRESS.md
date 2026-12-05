@@ -9,7 +9,7 @@
 | M3 | Persistence and application tracking | Pending |
 | M4 | PDF processing | Completed |
 | M5 | Gemini and reliable AI integration | Completed |
-| M6 | Weighted matching and opportunity ranking | Pending |
+| M6 | Weighted matching and opportunity ranking | Completed |
 | M7 | Career Mission Control and agentic AI | Pending |
 | M8 | Intelligence Lab, evaluation and explainability | Pending |
 | M9 | Google Stitch and product-quality UI | Pending |
@@ -89,3 +89,20 @@
   - Live Gemini API call was not run (no key configured in this environment); all Gemini behaviors are verified with mocked SDK calls and deterministic offline fallback.
   - Frontend advice UI panel is deferred until M2/M3 `frontend/` is merged.
 - **Next Step:** Commit M5 and proceed to **M6 — Weighted matching and opportunity ranking** or **M8 — Intelligence Lab**.
+
+---
+
+## M6 — Weighted matching and opportunity ranking
+- **Date:** 2026-12-05
+- **Branch:** `feat/m6-weighted-opportunities`
+- **Completed:**
+  - Extended [skills.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/core/skills.py) with `canonicalize_skill` and [matcher.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/core/matcher.py) with `compute_weighted_match`, `validate_and_normalize_weights`, and per-skill `SkillContribution` explanations.
+  - Extended [match.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/schemas/match.py) and [match.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/routers/match.py) (`POST /match`) with optional `mode` (`standard`/`weighted`), `weights`, and `include_contributions` while preserving M1 standard payloads.
+  - Added 14 clearly labeled fictional demo jobs in [opportunities.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/core/opportunities.py) and deterministic ranking/tie-breaking in [ranking.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/core/ranking.py).
+  - Added `GET /opportunities` and `POST /opportunities/rank` in [opportunities.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/routers/opportunities.py), wired into [main.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/main.py).
+  - Added tests in [test_weighted_and_opportunities.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/tests/test_weighted_and_opportunities.py).
+- **Commands & Verification:**
+  - `cd backend && .venv/bin/python -m pytest -q` → **35 passed** (0 failed, 0 skipped) in 1.43s.
+- **Limitations:**
+  - Frontend Opportunity Explorer UI and save-to-tracker button are deferred until M2/M3 `frontend/` and `/applications` are merged.
+- **Next Step:** Commit M6 and proceed to **M7 — Career Mission Control** or **M8 — Intelligence Lab**.
