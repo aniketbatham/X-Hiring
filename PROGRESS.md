@@ -77,3 +77,15 @@
   - `cd frontend && npm test` -> `11 passed` (`src/App.test.tsx`, 11/11)
   - `cd frontend && npm run build` -> `tsc -b && vite build` succeeded (`38 modules transformed`, `327ms`)
 - **Limitations:** Live Gemini API call with a real key was not run; Gemini paths are verified via mocked Interactions API tests and deterministic offline fallback.
+
+## Mac & Mobile App Packaging
+- **Status:** Completed
+- **Artifacts created/updated:**
+  - `backend/app/main.py` (`/api/*` prefix-stripping middleware + static serving of `frontend/dist`, `manifest.webmanifest`, `sw.js`, and app icons on port `8000`)
+  - `frontend/public/manifest.webmanifest`, `frontend/public/sw.js`, `frontend/public/icon.svg`, `frontend/public/icon-192.png`, `frontend/public/icon-512.png`, `frontend/index.html`, `frontend/src/main.tsx`, `frontend/src/vite-env.d.ts`
+  - `scripts/start_app.sh`, `scripts/install_mac_app.sh`, `Launch HireTrack AI.command`
+  - `backend/tests/test_app_bundle.py`
+- **Verification:**
+  - `cd frontend && npm test && npm run build` -> `11 passed`, `vite build` succeeded (`286ms`)
+  - `cd backend && .venv/bin/python -m pytest -q` -> `36 passed, 1 warning in 0.44s`
+  - `./scripts/install_mac_app.sh` -> installed `/Users/aniketbatham/Applications/HireTrack AI.app`

@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.db import init_db
@@ -73,6 +76,32 @@ app = FastAPI(
     description="Local-first career intelligence backend.",
     lifespan=lifespan,
 )
+
+
+class _ApiPrefixStripMiddleware:
+    """Strip '/api' prefix when UI and API are served together on one port."""
+
+    def __init__(self, asgi_app) -> None:
+        self.asgi_app = asgi_app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] in {"http", "websocket"}:
+            path = scope.get("path", "")
+            if path == "/api" or path.startswith("/api/"):
+                stripped = path[4:] or "/"
+                scope = dict(scope)
+                scope["path"] = stripped
+                raw_path = scope.get("raw_path")
+                if isinstance(raw_path, (bytes, bytearray)) and raw_path.startswith(b"/api"):
+                    scope["raw_path"] = raw_path[4:] or b"/"
+        await self.asgi_app(scope, receive, send)
+
+
+app.add_middleware(_ApiPrefixStripMiddleware)
+
+FRONTEND_DIST_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if (FRONTEND_DIST_DIR / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST_DIR / "assets")), name="frontend-assets")
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -287,3 +316,64 @@ def dismiss_copilot_notification_endpoint(
 @app.post("/interview-prep", response_model=InterviewPrepResponse)
 def interview_prep_endpoint(payload: InterviewPrepRequest) -> InterviewPrepResponse:
     return generate_interview_prep(payload)
+
+
+def _dist_file_response(relative_path: str, media_type: str | None = None):
+    target = FRONTEND_DIST_DIR / relative_path
+    if target.is_file():
+        return FileResponse(target, media_type=media_type)
+    return None
+
+
+@app.get("/", include_in_schema=False)
+def serve_frontend_root():
+    resp = _dist_file_response("index.html", media_type="text/html")
+    if resp is not None:
+        return resp
+    return JSONResponse(
+        {
+            "status": "ok",
+            "service": "hiretrack-ai",
+            "message": "HireTrack AI API is running. Build frontend with 'npm run build' to serve the app on /.",
+        }
+    )
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def serve_manifest():
+    resp = _dist_file_response("manifest.webmanifest", media_type="application/manifest+json")
+    if resp is None:
+        raise HTTPException(status_code=404, detail="Manifest not found.")
+    return resp
+
+
+@app.get("/sw.js", include_in_schema=False)
+def serve_service_worker():
+    resp = _dist_file_response("sw.js", media_type="application/javascript")
+    if resp is None:
+        raise HTTPException(status_code=404, detail="Service worker not found.")
+    return resp
+
+
+@app.get("/icon.svg", include_in_schema=False)
+def serve_icon_svg():
+    resp = _dist_file_response("icon.svg", media_type="image/svg+xml")
+    if resp is None:
+        raise HTTPException(status_code=404, detail="Icon not found.")
+    return resp
+
+
+@app.get("/icon-192.png", include_in_schema=False)
+def serve_icon_192():
+    resp = _dist_file_response("icon-192.png", media_type="image/png")
+    if resp is None:
+        raise HTTPException(status_code=404, detail="Icon not found.")
+    return resp
+
+
+@app.get("/icon-512.png", include_in_schema=False)
+def serve_icon_512():
+    resp = _dist_file_response("icon-512.png", media_type="image/png")
+    if resp is None:
+        raise HTTPException(status_code=404, detail="Icon not found.")
+    return resp
