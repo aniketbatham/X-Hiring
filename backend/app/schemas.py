@@ -184,6 +184,8 @@ class OpportunityItem(BaseModel):
     experience_level: str
     location: str
     description: str
+    company_overview: str = ""
+    hiring_focus: str = ""
 
 
 class OpportunityRankRequest(BaseModel):
@@ -389,6 +391,8 @@ class QualificationProfileRequest(BaseModel):
     projects_summary: str = Field(default="", max_length=2000)
     target_roles: str = Field(default="", max_length=300)
     preferred_location: str = Field(default="All", max_length=80)
+    preferred_experience_level: str = Field(default="All", max_length=60)
+    priority_companies: str = Field(default="", max_length=300)
     min_match_score: float = Field(default=50.0, ge=0.0, le=100.0)
     automation_mode: AutomationMode = "review_first"
 
@@ -409,6 +413,8 @@ class QualificationProfileResponse(BaseModel):
     projects_summary: str
     target_roles: str
     preferred_location: str
+    preferred_experience_level: str = "All"
+    priority_companies: str = ""
     min_match_score: float
     automation_mode: AutomationMode
     updated_at: str
@@ -440,6 +446,7 @@ class CopilotNotificationItem(BaseModel):
     tailored_resume_md: str
     message: str
     status: CopilotNotificationStatus
+    is_priority_company: bool = False
     application_id: int | None
     created_at: str
     updated_at: str
@@ -497,6 +504,8 @@ class CommunicationTipItem(BaseModel):
 class InterviewPrepResponse(BaseModel):
     company: str
     role: str
+    company_overview: str = ""
+    hiring_focus: str = ""
     mode: Literal["gemini", "offline_fallback"]
     model: str | None
     technical_questions: list[TechnicalQuestionItem]
@@ -630,3 +639,14 @@ class ChatResponse(BaseModel):
     mode: Literal["gemini", "offline_fallback"]
     model: str | None = None
     suggested_tab: str | None = None
+
+
+class ApplicationDetailResponse(BaseModel):
+    application: ApplicationResponse
+    company_overview: str
+    hiring_focus: str
+    location: str
+    experience_level: str
+    matched_skills: list[str]
+    missing_skills: list[str]
+    tailored_resume_md: str | None = None

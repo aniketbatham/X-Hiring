@@ -63,9 +63,9 @@ npm run dev
 Open `http://localhost:5173` in Chrome.
 
 ## Measured Verification Results
-- **Backend pytest (`PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q`):** `33 passed`
-- **Frontend Vitest (`npm --prefix frontend test`):** `11 passed`
-- **Frontend Production Build (`npm --prefix frontend run build`):** `tsc -b && vite build` succeeded
+- **Backend pytest (`PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q`):** `42 passed`
+- **Frontend Vitest (`npm --prefix frontend test`):** `16 passed`
+- **Frontend Production Build (`npm --prefix frontend run build`):** `tsc -b && vite build` succeeded (`40 modules transformed`)
 - **Intelligence Lab Micro F1 (28 synthetic cases):**
   - Overall: Keyword Baseline `86.3%` -> Context-Aware `97.64%`
   - Held-out (14 unseen cases): Keyword Baseline `84.85%` -> Context-Aware `96.43%`

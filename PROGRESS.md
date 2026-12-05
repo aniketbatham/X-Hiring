@@ -113,3 +113,11 @@
 - Verification:
   - `cd backend && .venv/bin/python -m pytest -v` -> `40 passed, 1 warning in 0.45s`
   - `cd frontend && npm test && npm run build` -> `15 passed (15)` (`src/App.test.tsx`), `vite build` succeeded (`315ms`)
+
+### Merge 5-Card Interactive Hero Deck, Step 1 Autopilot Filters, Clean A4 Sheet & Clickable Tracker with Origin Main (2026-12-05)
+- Merged all Editorial UI design, 5-card flippable interactive Hero deck (`OverviewDashboard.tsx`, `index.css`), Smart Copilot two-card editorial layout + Step 1 precision filters (`preferred_experience_level`, `priority_companies`, threshold presets, priority auto-upgrade) + clean A4 resume sheet + markdown toggle (`SmartCopilot.tsx`, `copilot.py`), clickable Application Tracker company detail lookup (`ApplicationTracker.tsx`, `GET /applications/{id}/detail`), and `InterviewCoach` company overview header cleanly with `origin/main`'s per-user isolation, `ProfileHub`, `XHiringChatbot`, `OpenRouter` / Gemini client, PWA, and Xcode bundle.
+- Added in-memory `localStorage` fallback in `frontend/src/setupTests.ts` for Node 25 jsdom stability during Vitest runs.
+- Verification:
+  - `npm --prefix frontend test` -> `16 passed` (`src/App.test.tsx`, 16/16)
+  - `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`40 modules transformed`, `308ms`)
+  - `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `42 passed, 3 warnings in 0.67s`

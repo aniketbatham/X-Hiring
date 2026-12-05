@@ -14,6 +14,7 @@ from app.config import get_settings
 from app.db import init_db
 from app.schemas import (
     ApplicationCreate,
+    ApplicationDetailResponse,
     ApplicationListResponse,
     ApplicationResponse,
     ApplicationUpdate,
@@ -57,6 +58,7 @@ from app.services.applications import (
 )
 from app.services.copilot import (
     generate_interview_prep,
+    get_application_detail,
     get_qualification_profile,
     list_copilot_notifications,
     resolve_copilot_notification,
@@ -279,6 +281,17 @@ def delete_application_endpoint(
     if not deleted:
         raise HTTPException(status_code=404, detail="Application not found.")
     return DeleteResponse(deleted=True, id=app_id)
+
+
+@app.get("/applications/{app_id}/detail", response_model=ApplicationDetailResponse)
+def get_application_detail_endpoint(
+    app_id: int,
+    user_id: int = Depends(get_optional_user_id),
+) -> ApplicationDetailResponse:
+    detail = get_application_detail(app_id, user_id=user_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Application not found.")
+    return detail
 
 
 @app.post("/resume/extract", response_model=PdfExtractResponse)

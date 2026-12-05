@@ -278,6 +278,8 @@ export interface QualificationProfilePayload {
   projects_summary: string;
   target_roles: string;
   preferred_location: string;
+  preferred_experience_level?: string;
+  priority_companies?: string;
   min_match_score: number;
   automation_mode?: AutomationMode;
 }
@@ -290,6 +292,8 @@ export interface QualificationProfileResponse {
   projects_summary: string;
   target_roles: string;
   preferred_location: string;
+  preferred_experience_level?: string;
+  priority_companies?: string;
   min_match_score: number;
   automation_mode: AutomationMode;
   updated_at: string;
@@ -306,6 +310,7 @@ export interface CopilotNotificationItem {
   tailored_resume_md: string;
   message: string;
   status: "unread_pending" | "applied" | "dismissed";
+  is_priority_company?: boolean;
   application_id: number | null;
   created_at: string;
   updated_at: string;
@@ -365,6 +370,8 @@ export interface CommunicationTipItem {
 export interface InterviewPrepResponse {
   company: string;
   role: string;
+  company_overview?: string;
+  hiring_focus?: string;
   mode: "gemini" | "offline_fallback";
   model: string | null;
   technical_questions: TechnicalQuestionItem[];
@@ -372,6 +379,17 @@ export interface InterviewPrepResponse {
   communication_tips: CommunicationTipItem[];
   confidence_checklist: string[];
   disclaimer: string;
+}
+
+export interface ApplicationDetailResponse {
+  application: ApplicationItem;
+  company_overview: string;
+  hiring_focus: string;
+  location: string;
+  experience_level: string;
+  matched_skills: string[];
+  missing_skills: string[];
+  tailored_resume_md: string | null;
 }
 
 export interface ProfileStats {

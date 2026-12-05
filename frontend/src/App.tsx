@@ -235,6 +235,7 @@ export function App({ initialTab = "overview" }: AppProps) {
             <button
               type="button"
               className="nav-tab"
+              aria-label="Overview"
               aria-current={activeTab === "overview" ? "page" : undefined}
               onClick={() => setActiveTab("overview")}
             >
@@ -243,63 +244,71 @@ export function App({ initialTab = "overview" }: AppProps) {
             <button
               type="button"
               className="nav-tab"
+              aria-label="Resume Analyzer"
               aria-current={activeTab === "analyzer" ? "page" : undefined}
               onClick={() => setActiveTab("analyzer")}
             >
-              Resume Analyzer
+              Analyzer
             </button>
             <button
               type="button"
               className="nav-tab"
+              aria-label="Smart Copilot"
               aria-current={activeTab === "copilot" ? "page" : undefined}
               onClick={() => setActiveTab("copilot")}
             >
-              Smart Copilot
+              Copilot
               {unreadAlerts > 0 && <span className="badge-count">{unreadAlerts}</span>}
             </button>
             <button
               type="button"
               className="nav-tab"
+              aria-label="Interview Coach"
               aria-current={activeTab === "coach" ? "page" : undefined}
               onClick={() => setActiveTab("coach")}
             >
-              Interview Coach
+              Coach
             </button>
             <button
               type="button"
               className="nav-tab"
+              aria-label="Opportunity Explorer"
               aria-current={activeTab === "explorer" ? "page" : undefined}
               onClick={() => setActiveTab("explorer")}
             >
-              Opportunity Explorer
+              Explorer
             </button>
             <button
               type="button"
               className="nav-tab"
+              aria-label="Mission Control"
               aria-current={activeTab === "mission" ? "page" : undefined}
               onClick={() => setActiveTab("mission")}
             >
-              Mission Control
+              Missions
             </button>
             <button
               type="button"
               className="nav-tab"
+              aria-label="Intelligence Lab"
               aria-current={activeTab === "lab" ? "page" : undefined}
               onClick={() => setActiveTab("lab")}
             >
-              Intelligence Lab
+              Lab
             </button>
             <button
               type="button"
               className="nav-tab"
+              aria-label="Application Tracker"
               aria-current={activeTab === "tracker" ? "page" : undefined}
               onClick={() => setActiveTab("tracker")}
             >
-              Application Tracker
+              Tracker
             </button>
             <button
               type="button"
               className={`nav-tab ${activeTab === "profile" ? "nav-tab-active" : ""}`}
+              aria-label="Profile"
               aria-current={activeTab === "profile" ? "page" : undefined}
               onClick={() => setActiveTab("profile")}
             >
@@ -638,7 +647,14 @@ export function App({ initialTab = "overview" }: AppProps) {
 
           {activeTab === "lab" && <IntelligenceLab />}
 
-          {activeTab === "tracker" && <ApplicationTracker />}
+          {activeTab === "tracker" && (
+            <ApplicationTracker
+              onOpenCoach={(seed) => {
+                setInterviewSeed(seed);
+                setActiveTab("coach");
+              }}
+            />
+          )}
 
           {activeTab === "profile" && (
             <ProfileHub

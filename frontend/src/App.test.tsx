@@ -40,6 +40,19 @@ describe("X Hiring Application", () => {
     expect(screen.getByText("02")).toBeInTheDocument();
     expect(screen.getByText("03")).toBeInTheDocument();
     expect(await screen.findAllByText("97.64%")).not.toHaveLength(0);
+
+    // Flip through the 5-card interactive hero deck
+    expect(screen.getByText(/01 \/ 05/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
+    expect(screen.getByText(/02 \/ 05/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
+    expect(screen.getByText(/03 \/ 05/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
+    expect(screen.getByText(/04 \/ 05/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
+    expect(screen.getByText(/05 \/ 05/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
+    expect(screen.getByText(/01 \/ 05/i)).toBeInTheDocument();
   });
 
   it("validates empty input before calling /api/match", async () => {
@@ -549,6 +562,8 @@ describe("X Hiring Application", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /run opportunity watcher scan/i }));
     expect(await screen.findByText(/new 80% match/i)).toBeInTheDocument();
+    expect(screen.getByText(/tailored summary/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /view raw markdown/i }));
     expect(screen.getByText(/aniket sharma — tailored resume draft/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /prepare interview/i }));
@@ -659,11 +674,113 @@ describe("X Hiring Application", () => {
 
     render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /smart copilot/i }));
+    fireEvent.change(screen.getByLabelText(/priority \/ dream companies/i), {
+      target: { value: "PulseGrid" },
+    });
+    fireEvent.change(screen.getByLabelText(/job type \/ level/i), {
+      target: { value: "Entry Level" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "70%+" }));
     fireEvent.click(screen.getByRole("button", { name: /save qualification profile/i }));
-    expect(await screen.findByText(/full autopilot auto-apply/i)).toBeInTheDocument();
+    expect(await screen.findByText(/autopilot automatically matched & applied/i)).toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: /run opportunity watcher scan/i }));
-    expect(await screen.findByText(/tailored resumes generated & auto-applied/i)).toBeInTheDocument();
+  it("opens company details and interview guide when clicking a company in Application Tracker", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 1,
+                company: "PulseGrid Analytics (Demo)",
+                role: "Junior Data Analyst",
+                status: "Applied",
+                match_score: 80,
+                notes: "Auto-applied by X Hiring Autopilot",
+                created_at: "2026-12-05T10:00:00Z",
+                updated_at: "2026-12-05T10:00:00Z",
+              },
+            ],
+            analytics: {
+              total: 1,
+              by_status: { Saved: 0, Applied: 1, Interviewing: 0, Offer: 0, Rejected: 0 },
+            },
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            application: {
+              id: 1,
+              company: "PulseGrid Analytics (Demo)",
+              role: "Junior Data Analyst",
+              status: "Applied",
+              match_score: 80,
+              notes: "Auto-applied by X Hiring Autopilot",
+              created_at: "2026-12-05T10:00:00Z",
+              updated_at: "2026-12-05T10:00:00Z",
+            },
+            company_overview: "PulseGrid Analytics builds weekly KPI dashboards.",
+            hiring_focus: "Evaluates SQL and Python data cleaning.",
+            location: "Remote",
+            experience_level: "Entry Level",
+            matched_skills: ["python", "sql"],
+            missing_skills: ["tableau"],
+            tailored_resume_md: "# Tailored Resume",
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            company: "PulseGrid Analytics (Demo)",
+            role: "Junior Data Analyst",
+            company_overview: "PulseGrid Analytics builds weekly KPI dashboards.",
+            hiring_focus: "Evaluates SQL and Python data cleaning.",
+            mode: "offline_fallback",
+            model: null,
+            technical_questions: [
+              {
+                topic: "sql",
+                question: "Explain INNER JOIN vs LEFT JOIN.",
+                why_asked: "Strength check",
+                key_points: ["LEFT JOIN keeps unmatched rows"],
+              },
+            ],
+            knowledge_boosters: [
+              {
+                concept: "SQL Readiness",
+                summary: "Know GROUP BY and HAVING.",
+                quick_example: "Cohort query.",
+              },
+            ],
+            communication_tips: [
+              {
+                title: "Use STAR",
+                tip: "Keep answers structured.",
+                sample_phrase: "In my project...",
+              },
+            ],
+            confidence_checklist: ["Speak clearly."],
+            disclaimer: "Offline coach.",
+          }),
+          { status: 200 }
+        )
+      );
+
+    render(<App initialTab="analyzer" />);
+    fireEvent.click(screen.getByRole("button", { name: /application tracker/i }));
+    const companyBtn = await screen.findByRole("button", {
+      name: /pulsegrid analytics \(demo\)/i,
+    });
+    fireEvent.click(companyBtn);
+
+    expect(await screen.findByText(/pulsegrid analytics builds weekly kpi dashboards/i)).toBeInTheDocument();
+    expect(screen.getByText(/explain inner join vs left join/i)).toBeInTheDocument();
   });
 
   it("supports 1-click Demo Profile sign-in and saving profile preferences", async () => {

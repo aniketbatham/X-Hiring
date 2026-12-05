@@ -205,7 +205,17 @@ export function InterviewCoach({ seed }: InterviewCoachProps) {
                 <h3 style={{ margin: 0 }}>
                   {prep.role} @ {prep.company}
                 </h3>
-                <p className="muted" style={{ fontSize: "0.85rem", margin: "0.2rem 0 0" }}>
+                {prep.company_overview && (
+                  <p style={{ margin: "0.25rem 0 0", fontSize: "0.88rem" }}>
+                    <strong>Company Overview:</strong> {prep.company_overview}
+                  </p>
+                )}
+                {prep.hiring_focus && (
+                  <p className="muted" style={{ margin: "0.2rem 0 0", fontSize: "0.85rem" }}>
+                    <strong>Hiring Focus:</strong> {prep.hiring_focus}
+                  </p>
+                )}
+                <p className="muted" style={{ fontSize: "0.82rem", margin: "0.25rem 0 0" }}>
                   {prep.disclaimer}
                 </p>
               </div>

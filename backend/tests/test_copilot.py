@@ -207,3 +207,93 @@ def test_full_autopilot_auto_tailors_and_auto_applies_on_new_opportunity(
         assert len(applied_apps) == scan_data["auto_applied_count"]
         assert all(app_item["status"] == "Applied" for app_item in applied_apps)
         assert any("AutoScale Tech" in app_item["company"] for app_item in applied_apps)
+
+        # Clicking a company in Application Tracker fetches full company details + tailored resume
+        first_id = applied_apps[0]["id"]
+        detail_resp = client.get(f"/applications/{first_id}/detail")
+        assert detail_resp.status_code == 200
+        detail = detail_resp.json()
+        assert detail["application"]["id"] == first_id
+        assert detail["company_overview"]
+        assert detail["hiring_focus"]
+        assert detail["tailored_resume_md"] is not None
+
+
+def test_copilot_respects_experience_level_and_priority_companies(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("HIRETRACK_DB_PATH", str(tmp_path / "filters.db"))
+    monkeypatch.setenv("AI_ENABLED", "false")
+
+    with TestClient(app) as client:
+        client.put(
+            "/copilot/profile",
+            json={
+                "full_name": "Karan Patel",
+                "degree": "Software Engineer",
+                "graduation_year": "2024",
+                "skills_input": "Python, SQL, FastAPI, Docker, Machine Learning",
+                "projects_summary": "API microservices",
+                "target_roles": "Backend Engineer",
+                "preferred_location": "All",
+                "preferred_experience_level": "Intern",
+                "priority_companies": "VectorForge",
+                "min_match_score": 50.0,
+                "automation_mode": "full_autopilot",
+            },
+        ).raise_for_status()
+
+        scan = client.post("/copilot/scan", json={}).json()
+        assert scan["auto_applied_count"] >= 1
+        # Priority company should be placed first and marked is_priority_company=True
+        first = scan["notifications"][0]
+        assert "VectorForge" in first["company"]
+        assert first["is_priority_company"] is True
+        assert "[Priority Company]" in first["message"]
+
+
+def test_updating_to_priority_and_full_autopilot_upgrades_pending_notifications(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("HIRETRACK_DB_PATH", str(tmp_path / "upgrade.db"))
+    monkeypatch.setenv("AI_ENABLED", "false")
+
+    with TestClient(app) as client:
+        # First scan in review_first mode creates unread_pending without priority tag
+        client.put(
+            "/copilot/profile",
+            json={
+                "full_name": "Meera",
+                "degree": "B.Tech",
+                "graduation_year": "2025",
+                "skills_input": "Python, SQL, Machine Learning",
+                "min_match_score": 50.0,
+                "automation_mode": "review_first",
+            },
+        ).raise_for_status()
+        first_scan = client.post("/copilot/scan", json={}).json()
+        assert first_scan["unread_count"] >= 1
+        assert first_scan["auto_applied_count"] == 0
+
+        # Upgrade to full_autopilot + priority_companies="VectorForge"
+        client.put(
+            "/copilot/profile",
+            json={
+                "full_name": "Meera",
+                "degree": "B.Tech",
+                "graduation_year": "2025",
+                "skills_input": "Python, SQL, Machine Learning",
+                "priority_companies": "VectorForge",
+                "min_match_score": 50.0,
+                "automation_mode": "full_autopilot",
+            },
+        ).raise_for_status()
+        second_scan = client.post("/copilot/scan", json={}).json()
+        assert second_scan["auto_applied_count"] >= 1
+        assert second_scan["unread_count"] == 0
+        top = second_scan["notifications"][0]
+        assert "VectorForge" in top["company"]
+        assert top["is_priority_company"] is True
+        assert top["status"] == "applied"

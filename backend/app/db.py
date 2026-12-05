@@ -129,6 +129,8 @@ def init_db(db_path: Path | None = None) -> None:
                 projects_summary TEXT NOT NULL DEFAULT '',
                 target_roles TEXT NOT NULL DEFAULT '',
                 preferred_location TEXT NOT NULL DEFAULT 'All',
+                preferred_experience_level TEXT NOT NULL DEFAULT 'All',
+                priority_companies TEXT NOT NULL DEFAULT '',
                 min_match_score REAL NOT NULL DEFAULT 50.0,
                 automation_mode TEXT NOT NULL DEFAULT 'review_first',
                 updated_at TEXT NOT NULL
@@ -141,6 +143,18 @@ def init_db(db_path: Path | None = None) -> None:
             "automation_mode",
             "TEXT NOT NULL DEFAULT 'review_first'",
         )
+        _ensure_column(
+            conn,
+            "qualification_profiles",
+            "preferred_experience_level",
+            "TEXT NOT NULL DEFAULT 'All'",
+        )
+        _ensure_column(
+            conn,
+            "qualification_profiles",
+            "priority_companies",
+            "TEXT NOT NULL DEFAULT ''",
+        )
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS user_qualification_profiles (
@@ -152,11 +166,25 @@ def init_db(db_path: Path | None = None) -> None:
                 projects_summary TEXT NOT NULL DEFAULT '',
                 target_roles TEXT NOT NULL DEFAULT '',
                 preferred_location TEXT NOT NULL DEFAULT 'All',
+                preferred_experience_level TEXT NOT NULL DEFAULT 'All',
+                priority_companies TEXT NOT NULL DEFAULT '',
                 min_match_score REAL NOT NULL DEFAULT 50.0,
                 automation_mode TEXT NOT NULL DEFAULT 'review_first',
                 updated_at TEXT NOT NULL
             )
             """
+        )
+        _ensure_column(
+            conn,
+            "user_qualification_profiles",
+            "preferred_experience_level",
+            "TEXT NOT NULL DEFAULT 'All'",
+        )
+        _ensure_column(
+            conn,
+            "user_qualification_profiles",
+            "priority_companies",
+            "TEXT NOT NULL DEFAULT ''",
         )
         conn.execute(
             """
@@ -172,6 +200,7 @@ def init_db(db_path: Path | None = None) -> None:
                 tailored_resume_md TEXT NOT NULL,
                 message TEXT NOT NULL,
                 status TEXT NOT NULL CHECK (status IN ('unread_pending', 'applied', 'dismissed')),
+                is_priority_company INTEGER NOT NULL DEFAULT 0,
                 application_id INTEGER NULL,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
@@ -180,6 +209,7 @@ def init_db(db_path: Path | None = None) -> None:
             """
         )
         _ensure_column(conn, "copilot_notifications", "user_id", "INTEGER NOT NULL DEFAULT 1")
+        _ensure_column(conn, "copilot_notifications", "is_priority_company", "INTEGER NOT NULL DEFAULT 0")
         # Reserve id=1 for guest/unauthenticated workspace so registered users start at id >= 2
         conn.execute(
             """
