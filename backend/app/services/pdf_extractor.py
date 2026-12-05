@@ -1,107 +1,100 @@
-"""In-memory PDF validation and text extraction using pypdf (no OCR, no disk retention)."""
+"""Validated in-memory PDF text extraction using PyPDF (no OCR, no disk retention)."""
 
 from __future__ import annotations
 
 import io
-from pathlib import Path
-
 from pypdf import PdfReader
+from pypdf.errors import PdfReadError
+
+from app.schemas import PdfExtractResponse
 
 MAX_PDF_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_PDF_PAGES = 20
-ALLOWED_CONTENT_TYPES = {
-    "application/pdf",
-    "application/x-pdf",
-    "application/octet-stream",
-}
 
 
-class PdfExtractionError(Exception):
-    """Structured error raised when PDF validation or extraction fails."""
-
-    def __init__(self, status_code: int, detail: str) -> None:
-        super().__init__(detail)
-        self.status_code = status_code
-        self.detail = detail
+class PdfValidationError(ValueError):
+    """Raised when an uploaded PDF fails validation or contains no extractable text."""
 
 
-def extract_text_from_pdf(
-    data: bytes,
-    filename: str | None = None,
+def extract_text_from_pdf_bytes(
+    content: bytes,
+    filename: str = "resume.pdf",
     content_type: str | None = None,
-) -> tuple[int, str]:
-    """Validate PDF bytes and extract embedded text in memory.
+) -> PdfExtractResponse:
+    """Validate and extract embedded text from PDF bytes strictly in memory."""
+    safe_name = filename.strip() or "resume.pdf"
+    lower_name = safe_name.lower()
 
-    Returns (page_count, extracted_text). Raises PdfExtractionError on invalid,
-    oversized, corrupt, encrypted, >20-page, or empty/scanned PDFs.
-    """
-    if filename:
-        suffix = Path(filename).suffix.lower()
-        if suffix and suffix != ".pdf":
-            raise PdfExtractionError(400, "Invalid file type. Only .pdf files are supported.")
-
-    normalized_ct = (content_type or "").split(";")[0].strip().lower()
-    if normalized_ct and normalized_ct not in ALLOWED_CONTENT_TYPES:
-        raise PdfExtractionError(
-            400,
-            "Invalid content type. Please upload a valid PDF document (application/pdf).",
+    if content_type and content_type not in {
+        "application/pdf",
+        "application/x-pdf",
+        "application/octet-stream",
+    }:
+        raise PdfValidationError(
+            f"Unsupported content type '{content_type}'. Please upload a PDF file."
         )
 
-    if not data:
-        raise PdfExtractionError(400, "Uploaded PDF file is empty.")
+    if not lower_name.endswith(".pdf") and not content.startswith(b"%PDF-"):
+        raise PdfValidationError("Uploaded file is not a valid PDF.")
 
-    if len(data) > MAX_PDF_BYTES:
-        raise PdfExtractionError(413, "PDF file exceeds the 5 MB maximum size limit.")
+    if not content:
+        raise PdfValidationError("Uploaded PDF file is empty.")
 
-    if not data.lstrip().startswith(b"%PDF-"):
-        raise PdfExtractionError(
-            400,
-            "Invalid PDF content: file does not start with a valid PDF signature.",
+    if len(content) > MAX_PDF_BYTES:
+        raise PdfValidationError(
+            f"PDF exceeds the {MAX_PDF_BYTES // (1024 * 1024)} MB size limit."
+        )
+
+    if not content.startswith(b"%PDF-"):
+        raise PdfValidationError(
+            "Invalid PDF header. File content does not appear to be a valid PDF."
         )
 
     try:
-        reader = PdfReader(io.BytesIO(data), strict=False)
-        if reader.is_encrypted:
-            raise PdfExtractionError(
-                422,
-                "Encrypted or password-protected PDFs are not supported. Please upload an unlocked PDF.",
-            )
-        page_count = len(reader.pages)
-    except PdfExtractionError:
-        raise
+        reader = PdfReader(io.BytesIO(content))
+    except PdfReadError as exc:
+        raise PdfValidationError(
+            "Unable to parse PDF file. It may be corrupted."
+        ) from exc
     except Exception as exc:
-        raise PdfExtractionError(
-            422,
-            "Unable to read PDF: the file appears corrupt or malformed.",
+        raise PdfValidationError(
+            "Unable to parse PDF file. Please verify the file is a valid PDF."
         ) from exc
 
-    if page_count == 0:
-        raise PdfExtractionError(422, "PDF contains zero pages.")
+    if reader.is_encrypted:
+        raise PdfValidationError(
+            "Encrypted PDFs are not supported. Upload an unencrypted PDF or paste text."
+        )
 
+    page_count = len(reader.pages)
+    if page_count == 0:
+        raise PdfValidationError("PDF contains zero pages.")
     if page_count > MAX_PDF_PAGES:
-        raise PdfExtractionError(
-            422,
-            f"PDF has {page_count} pages, exceeding the {MAX_PDF_PAGES}-page limit.",
+        raise PdfValidationError(
+            f"PDF has {page_count} pages, exceeding the {MAX_PDF_PAGES}-page limit."
         )
 
     page_texts: list[str] = []
-    try:
-        for page in reader.pages:
-            text = (page.extract_text() or "").strip()
-            if text:
-                page_texts.append(text)
-    except Exception as exc:
-        raise PdfExtractionError(
-            422,
-            "Unable to extract text from PDF: the file may be corrupt.",
-        ) from exc
+    for page in reader.pages:
+        try:
+            text = page.extract_text() or ""
+        except Exception as exc:
+            raise PdfValidationError(
+                "Failed to extract text from PDF pages; the PDF may be corrupted."
+            ) from exc
+        if text.strip():
+            page_texts.append(text.strip())
 
-    extracted_text = "\n\n".join(page_texts).strip()
-    if not extracted_text:
-        raise PdfExtractionError(
-            422,
-            "No embedded text found in PDF. It may be empty or a scanned image; "
-            "OCR is not supported, so please paste your resume text manually.",
+    extracted = "\n\n".join(page_texts).strip()
+    if not extracted:
+        raise PdfValidationError(
+            "No embedded text found in PDF. Scanned/image-only PDFs are not supported "
+            "(OCR is disabled); please paste your resume text manually."
         )
 
-    return page_count, extracted_text
+    return PdfExtractResponse(
+        filename=safe_name,
+        page_count=page_count,
+        char_count=len(extracted),
+        extracted_text=extracted,
+    )

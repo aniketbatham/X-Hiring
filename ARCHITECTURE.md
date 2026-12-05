@@ -1,67 +1,44 @@
-# HireTrack AI — Architecture
+# System Architecture — HireTrack AI
 
-## 1. System Overview
-HireTrack AI is a local-first, two-tier web application:
-- **Frontend (`frontend/`):** React + TypeScript + Vite (port `5173`). Uses relative `/api/*` requests; Vite dev proxy strips `/api` and forwards to `http://127.0.0.1:8000`.
-- **Backend (`backend/`):** Python + FastAPI + Pydantic (port `8000`, entry `backend/app/main.py`).
-- **Storage:** Local SQLite database (default `backend/data/hiretrack.db`) for applications and mission state.
-- **AI Integration:** Official `google-genai` SDK in the backend only, with bounded timeouts, at most one retry on transient failures, and a deterministic offline fallback.
+## 1. High-Level Topology
+- **Frontend (`frontend/`):** React + TypeScript + Vite SPA served on port `5173`. Uses relative `/api/*` requests; Vite dev proxy strips `/api` and forwards to `http://127.0.0.1:8000`. Never duplicates matching math.
+- **Backend (`backend/`):** FastAPI + Pydantic service (`backend/app/main.py`) served on port `8000`. Exposes unprefixed routes (`/health`, `/match`, `/applications`, `/resume/extract`, `/career-advice`, `/opportunities`, `/missions`, `/evaluation/results`).
+- **Persistence (`SQLite`):** Local database (default `backend/data/hiretrack.db`, configurable via `HIRETRACK_DB_PATH`). Stores `applications` and `missions`/`mission_actions`. Does not store raw resume texts or uploaded PDFs.
+- **AI Layer (`google-genai`):** Optional Gemini integration in backend service modules with strict request/overall deadlines (~10s per call, 45s per mission), bounded retries, structured schema validation, and deterministic offline fallback.
 
-```mermaid
-flowchart LR
-    UI["React + Vite Frontend (:5173)"] -->|"/api/* (proxy strips /api)"| API["FastAPI Backend (:8000)"]
-    API --> Core["Deterministic Core (Matching, Ranking, Eval)"]
-    API --> PDF["PyPDF Extractor (In-Memory)"]
-    API --> DB["SQLite (backend/data/hiretrack.db)"]
-    API --> AI["Gemini Advisor / Agents (google-genai)"]
-```
-
-## 2. Planned Directory Structure
+## 2. Backend Module Layout
 ```text
-.
-├── BRAINSTORM.md
-├── PRD.md
-├── ARCHITECTURE.md
-├── AGENTS.md
-├── PROGRESS.md
-├── README.md
-├── .gitignore
-├── docs/
-│   ├── API_CONTRACTS.md
-│   ├── DECISIONS.md
-│   └── MILESTONES.md
-├── design-reference/          # M9 Stitch exports/screenshots
-├── backend/                   # M1+
-│   ├── requirements.txt
-│   ├── .env.example           # M5+
-│   ├── data/                  # gitignored local SQLite DB
-│   ├── app/
-│   │   ├── main.py            # FastAPI entrypoint
-│   │   ├── config.py
-│   │   ├── schemas/           # Pydantic models
-│   │   ├── core/              # Pure deterministic logic (matching, ranking, eval)
-│   │   ├── services/          # PDF, SQLite persistence, Gemini, Mission orchestration
-│   │   └── routers/           # HTTP route handlers
-│   └── tests/                 # pytest suite
-└── frontend/                  # M2+
-    ├── package.json
-    ├── vite.config.ts         # /api proxy -> http://127.0.0.1:8000
-    ├── src/
-    │   ├── api/               # Typed API client
-    │   ├── components/
-    │   ├── pages/
-    │   └── test/              # Vitest suite
+backend/
+  app/
+    main.py                # FastAPI entrypoint, CORS/router wiring, DB startup init
+    config.py              # Environment settings (DB path, AI_ENABLED, GEMINI_MODEL, timeouts)
+    db.py                  # SQLite connection helper & parameterized schema initialization
+    schemas.py             # Typed Pydantic request/response models
+    services/
+      skills.py            # Canonical skill vocabulary, aliases, boundary-aware & context-aware extractors
+      matcher.py           # Pure standard & weighted coverage math (no HTTP, no AI)
+      applications.py      # CRUD & stage analytics queries against SQLite
+      pdf_extractor.py     # In-memory PyPDF validation & text extraction (<=5MB, <=20 pages)
+      advisor.py           # Gemini career advisor + deterministic offline fallback
+      opportunities.py     # >=12 fictional demo jobs + ranking service
+      missions.py          # 5-role bounded agent orchestrator, typed tool registry, approvals
+      evaluation.py        # >=24 labeled synthetic examples (dev/held-out), P/R/F1 evaluation
+  tests/                   # Pytest unit & FastAPI TestClient integration tests
+  requirements.txt
+  .env.example
 ```
 
-## 3. Architectural Principles
-1. **Strict Separation of Concerns:**
-   - Deterministic algorithms (`backend/app/core/`) have zero HTTP or LLM dependencies.
-   - Frontend never duplicates scoring or ranking logic.
-   - Gemini never computes or modifies match scores.
-2. **Reliability & Bounded AI:**
-   - All Gemini calls respect `AI_TIMEOUT_SECONDS` (~10s), bounded retries (max 1 transient retry), and fall back cleanly to deterministic offline logic when `AI_ENABLED=false` or on error.
-   - Multi-agent missions (M7) enforce hard caps: max 6 model calls, max 10 tool calls, ~10s per AI call, 45s overall deadline, and explicit user approval for any write action (`save_application`).
-3. **Privacy & Security Boundaries:**
-   - Never log `GEMINI_API_KEY` or raw resume text.
-   - PDF uploads are validated (magic bytes/type, ≤ 5 MB, ≤ 20 pages), processed in memory, and never retained on disk or sent to external AI.
-   - All SQLite queries use parameterized SQL.
+## 3. Core Matching Formula
+- **Standard coverage:**
+  `score = len(matched_required) / len(required_skills) * 100`
+  - Uses normalized canonical skill sets (case-insensitive, alias-mapped, deduplicated).
+  - If `len(required_skills) == 0`: return `score = null` and `status = "insufficient_information"`.
+  - If `len(required_skills) > 0` and `len(matched_required) == 0`: return `score = 0.0` and `status = "matched"`.
+- **Weighted coverage:**
+  `score = sum(w[s] for s in matched_required) / sum(w[s] for s in required_skills) * 100`
+  - All weights must be positive finite numbers (`> 0`, finite). Equal weights produce the exact standard coverage score.
+
+## 4. Security & Reliability Boundaries
+- Secrets (`GEMINI_API_KEY`) live only in `backend/.env` (gitignored) and are never logged or returned to clients.
+- Raw resume text is never logged.
+- Agent writes (`save_application`) enter a `pending` state and require explicit user approval before writing to `applications`.

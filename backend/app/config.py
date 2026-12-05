@@ -1,4 +1,4 @@
-"""Runtime configuration loader for HireTrack AI backend."""
+"""Application configuration loaded from environment variables."""
 
 from __future__ import annotations
 
@@ -8,46 +8,47 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-BACKEND_DIR = Path(__file__).resolve().parents[1]
-DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
-DEFAULT_AI_TIMEOUT_SECONDS = 10.0
+BASE_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_DB_PATH = BASE_DIR / "data" / "hiretrack.db"
 
 
 @dataclass(frozen=True)
 class Settings:
-    """Application settings loaded from environment / backend/.env."""
+    """Immutable runtime settings for HireTrack AI."""
 
-    gemini_api_key: str
-    gemini_model: str
+    service_name: str
+    db_path: Path
     ai_enabled: bool
+    gemini_model: str
     ai_timeout_seconds: float
+    gemini_api_key: str | None
 
 
-def _parse_bool(raw: str | None, default: bool = False) -> bool:
-    if raw is None:
+def _parse_bool(value: str | None, default: bool = False) -> bool:
+    if value is None:
         return default
-    return raw.strip().lower() in {"1", "true", "yes", "on"}
-
-
-def _parse_timeout(raw: str | None, default: float = DEFAULT_AI_TIMEOUT_SECONDS) -> float:
-    if raw is None or not raw.strip():
-        return default
-    try:
-        value = float(raw.strip())
-    except ValueError:
-        return default
-    return max(1.0, min(value, 30.0))
+    return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
 def get_settings() -> Settings:
-    """Load settings without mutating or logging secret values."""
-    env_path = BACKEND_DIR / ".env"
-    if env_path.exists():
-        load_dotenv(env_path, override=False)
+    """Read runtime configuration without exposing or logging secrets."""
+    env_file = BASE_DIR / ".env"
+    if env_file.exists():
+        load_dotenv(env_file, override=False)
+
+    raw_db = os.getenv("HIRETRACK_DB_PATH")
+    db_path = Path(raw_db) if raw_db else DEFAULT_DB_PATH
+    timeout_raw = os.getenv("AI_TIMEOUT_SECONDS", "10")
+    try:
+        timeout = max(1.0, float(timeout_raw))
+    except ValueError:
+        timeout = 10.0
 
     return Settings(
-        gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-        gemini_model=os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL,
+        service_name="hiretrack-ai",
+        db_path=db_path,
         ai_enabled=_parse_bool(os.getenv("AI_ENABLED"), default=False),
-        ai_timeout_seconds=_parse_timeout(os.getenv("AI_TIMEOUT_SECONDS")),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+        ai_timeout_seconds=timeout,
+        gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
     )

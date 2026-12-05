@@ -1,112 +1,73 @@
-# HireTrack AI — API Contracts
+# API Contracts — HireTrack AI
 
-## Proxy & Routing Convention
-- **Backend (`127.0.0.1:8000`):** Exposes **unprefixed** routes (e.g., `/health`, `/match`).
-- **Frontend (`127.0.0.1:5173`):** Calls relative `/api/*` URLs (e.g., `/api/match`). Vite's dev proxy strips `/api` before forwarding to `http://127.0.0.1:8000`.
+All backend endpoints are unprefixed on `http://127.0.0.1:8000`. The frontend calls `/api/<route>` and Vite strips `/api`.
 
----
+## 1. Health (`M1`)
+- `GET /health`
+  - **200:** `{"status": "ok", "service": "hiretrack-ai", "ai_enabled": boolean}`
 
-## M1: Health & Standard Matching
-### `GET /health`
-Response `200 OK`:
-```json
-{ "status": "ok" }
-```
+## 2. Skill Matching (`M1`, `M6`)
+- `POST /match`
+  - **Request:**
+    ```json
+    {
+      "resume_text": "string (1..30000 chars)",
+      "job_description": "string (1..30000 chars)",
+      "weights": {"python": 5, "sql": 3} // optional; positive finite numbers
+    }
+    ```
+  - **200:**
+    ```json
+    {
+      "score": 60.0, // or null when required_skills is empty
+      "status": "matched", // or "insufficient_information"
+      "mode": "standard", // or "weighted"
+      "matched_skills": ["python", "sql", "excel"],
+      "missing_skills": ["aws", "docker"],
+      "required_skills": ["python", "sql", "excel", "aws", "docker"],
+      "candidate_skills": ["python", "sql", "excel", "tableau"],
+      "contributions": [
+        {"skill": "python", "matched": true, "weight": 1.0, "contribution": 20.0}
+      ],
+      "explanation": "Matched 3 of 5 recognized required skills (60.0% coverage)."
+    }
+    ```
 
-### `POST /match`
-Request:
-```json
-{
-  "resume_text": "Experienced with Python, SQL, Excel and Tableau.",
-  "job_description": "Required skills: Python, SQL, Excel, AWS and Docker."
-}
-```
-Response `200 OK` (known requirements):
-```json
-{
-  "status": "ok",
-  "mode": "standard",
-  "score": 60.0,
-  "matched_skills": ["excel", "python", "sql"],
-  "missing_skills": ["aws", "docker"],
-  "required_skills": ["aws", "docker", "excel", "python", "sql"],
-  "candidate_skills": ["excel", "python", "sql", "tableau"]
-}
-```
-Response `200 OK` (no recognized requirements):
-```json
-{
-  "status": "insufficient_information",
-  "mode": "standard",
-  "score": null,
-  "matched_skills": [],
-  "missing_skills": [],
-  "required_skills": [],
-  "candidate_skills": ["python"]
-}
-```
+## 3. Applications (`M3`)
+Allowed statuses: `"Saved"`, `"Applied"`, `"Interviewing"`, `"Offer"`, `"Rejected"`.
+- `GET /applications` -> `{"items": [...], "analytics": {"total": int, "by_status": {...}}}`
+- `POST /applications` -> `{company, role, status?, match_score?, notes?}` -> **201** application object
+- `PATCH /applications/{id}` -> partial `{company?, role?, status?, match_score?, notes?}` -> **200**
+- `DELETE /applications/{id}` -> **200** `{"deleted": true, "id": int}`
 
----
+## 4. PDF Extraction (`M4`)
+- `POST /resume/extract` (`multipart/form-data`, field `file`)
+  - Validates `.pdf` / `application/pdf` / `%PDF-` header, size `<= 5 MB`, pages `<= 20`.
+  - **200:** `{"filename": "resume.pdf", "page_count": 1, "char_count": 412, "extracted_text": "..."}`
+  - **400/422:** Clear error for non-PDF, oversized, >20 pages, corrupt, encrypted, or scanned/empty text PDFs.
 
-## M3: Application Tracker
-Allowed statuses: `"Saved" | "Applied" | "Interviewing" | "Offer" | "Rejected"`.
+## 5. Career Advice (`M5`)
+- `POST /career-advice`
+  - **Request:** `{"objective": str, "score": float | null, "matched_skills": [str], "missing_skills": [str], "candidate_context": str?}`
+  - **200:** `{"mode": "gemini" | "offline_fallback", "model": str | null, "summary": str, "recommendations": [str], "priorities": [str], "roadmap": [{"phase": str, "focus": str, "actions": [str]}], "disclaimer": str}`
 
-- `GET /applications` → `200 OK`: `{ "applications": [...], "analytics": { "total": 0, "by_status": {} } }`
-- `POST /applications` → `201 Created`: body `{ "company", "role", "status", "match_score?", "notes?" }`
-- `PATCH /applications/{id}` → `200 OK`: partial update of `company`, `role`, `status`, `match_score`, `notes`
-- `DELETE /applications/{id}` → `200 OK` / `204 No Content`
+## 6. Opportunities (`M6`)
+- `GET /opportunities` -> list of `>= 12` fictional demo jobs (`is_demo: true`)
+- `POST /opportunities/rank` -> `{"resume_text": str, "mode": "standard" | "weighted", "weights"?: dict, "location"?: str, "experience_level"?: str}` -> ranked list with `match` details and explanations.
 
----
+## 7. Career Mission Control (`M7`)
+- `POST /missions` -> `{"profile_text": str, "objective": str, "preferences": {"location"?: str, "experience_level"?: str}}`
+  - **200:** Mission object (`mission_id`, `execution_mode`, `profile`, `ranked_opportunities`, `skill_gaps`, `roadmap`, `critic_findings`, `activity`, `pending_actions`, `limits`).
+- `GET /missions/{mission_id}` -> persisted mission state
+- `POST /missions/{mission_id}/actions/{action_id}/approve` -> idempotent approval that executes `save_application` once.
+- `POST /missions/{mission_id}/actions/{action_id}/reject` -> marks pending action rejected without writing to `applications`.
 
-## M4: PDF Extraction
-### `POST /resume/extract`
-- `multipart/form-data` with `file` (`.pdf`, ≤ 5 MB, ≤ 20 pages).
-- `200 OK`: `{ "filename": "resume.pdf", "page_count": 1, "extracted_text": "..." }`
-- `400` / `413` / `422`: Clear error message for invalid type, oversized file, > 20 pages, corrupt, encrypted, or empty/scanned PDF.
+## 8. Intelligence Lab (`M8`)
+- `GET /evaluation/results` -> dataset version, split counts (`development`, `held_out`), baseline vs context-aware micro `precision`, `recall`, `f1`, `tp`/`fp`/`fn`, per-example predictions, supporting excerpts, evidence labels, and failure cases.
 
----
-
-## M5: Career Advice
-### `POST /career-advice`
-Request:
-```json
-{
-  "objective": "Become a Data Analyst in 6 months",
-  "score": 60.0,
-  "matched_skills": ["python", "sql", "excel"],
-  "missing_skills": ["aws", "docker"],
-  "candidate_context": { "experience_level": "student" }
-}
-```
-Response `200 OK`:
-```json
-{
-  "source": "gemini | offline_fallback",
-  "model": "string | null",
-  "score": 60.0,
-  "recommendations": ["..."],
-  "priorities": ["..."],
-  "roadmap": [{ "phase": "...", "actions": ["..."] }],
-  "fallback_reason": "string | null"
-}
-```
-
----
-
-## M6: Weighted Matching & Opportunity Explorer
-- `POST /match` adds optional `"mode": "standard" | "weighted"` and `"weights": { "python": 5, ... }` plus `"contributions"` in response.
-- `GET /opportunities` → `200 OK`: list of ≥ 12 clearly labeled fictional demo jobs (`is_demo: true`).
-- `POST /opportunities/rank` → `200 OK`: ranks demo jobs against `resume_text` + optional `weights` + filters (`location`, `experience`).
-
----
-
-## M7: Career Mission Control
-- `POST /missions` → `200 OK` / `201 Created`: `{ "profile_text", "objective", "preferences?" }` → returns `mission_id`, `execution_mode`, `profile`, `ranked_opportunities`, `skill_gaps`, `roadmap`, `critic_findings`, `activity_events`, `pending_actions`.
-- `GET /missions/{id}` → `200 OK`: persisted mission state.
-- `POST /missions/{id}/actions/{action_id}/approve` → `200 OK`: executes `save_application` once (idempotent against duplicate approvals).
-- `POST /missions/{id}/actions/{action_id}/reject` → `200 OK`: marks action rejected without writing to `applications`.
-
----
-
-## M8: Intelligence Lab
-- `GET /evaluation/results` → `200 OK`: returns `dataset_version`, `splits` (`dev`, `held_out`), per-method micro `precision`, `recall`, `f1`, `tp`, `fp`, `fn`, per-example predictions, supporting excerpts, evidence labels, and failure cases.
+## 9. Smart Qualification Copilot & Interview Coach (`Independent Feature`)
+- `GET /copilot/profile`, `PUT /copilot/profile` -> save student qualification profile & extract canonical skills.
+- `GET /copilot/notifications` -> list matched opportunity alerts + tailored resume drafts.
+- `POST /copilot/scan` -> match qualification profile against opportunities (including optional `simulated_opportunity` drop), generate truthful tailored resume drafts, and create unread notifications.
+- `POST /copilot/notifications/{id}/apply`, `POST /copilot/notifications/{id}/dismiss` -> idempotent 1-click apply (creates `Applied` record in `applications`) or dismiss.
+- `POST /interview-prep` -> company- & role-specific technical practice questions, knowledge boosters, and STAR/communication confidence tips (`gemini` or `offline_fallback`).

@@ -1,108 +1,70 @@
 # HireTrack AI — Progress Log
 
-## Milestone Status
-| Milestone | Title | Status |
-|---|---|---|
-| M0 | Architecture, algorithm design and context engineering | Completed |
-| M1 | Deterministic matching and backend | Completed |
-| M2 | Frontend and API integration | Pending |
-| M3 | Persistence and application tracking | Pending |
-| M4 | PDF processing | Completed |
-| M5 | Gemini and reliable AI integration | Completed |
-| M6 | Weighted matching and opportunity ranking | Completed |
-| M7 | Career Mission Control and agentic AI | Pending |
-| M8 | Intelligence Lab, evaluation and explainability | Pending |
-| M9 | Google Stitch and product-quality UI | Pending |
-| M10 | Testing, verification and deployment | Pending |
+## M0 — Architecture, Algorithm Design & Context Engineering
+- **Status:** Completed
+- **Artifacts created:** `BRAINSTORM.md`, `PRD.md`, `ARCHITECTURE.md`, `AGENTS.md`, `README.md`, `PROGRESS.md`, `docs/MILESTONES.md`, `docs/API_CONTRACTS.md`, `docs/DECISIONS.md`, `.gitignore`.
+- **Verification:** Reviewed scope, core coverage formula (`unique matched required / unique required * 100`), unprefixed backend routes with Vite `/api` proxy, and non-goals. No application code written in M0.
+- **Next step:** M1 — Deterministic matching backend (`backend/app/main.py`, skill extractor, coverage matcher, `GET /health`, `POST /match`, `pytest`).
 
----
+## M1 — Deterministic Matching & Backend
+- **Status:** Completed
+- **Artifacts created:** `backend/requirements.txt`, `backend/app/main.py`, `backend/app/config.py`, `backend/app/schemas.py`, `backend/app/services/skills.py`, `backend/app/services/matcher.py`, `backend/tests/test_matching.py`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `8 passed` (3/5=60%, duplicates/case/aliases, zero/full overlap, empty recognized requirements returning `null`/`insufficient_information`, invalid input `422`, boundary awareness including sentence-ending punctuation).
+- **Next step:** M2 — React + TypeScript + Vite frontend with `/api` proxy and Vitest.
 
-## M0 — Architecture, algorithm design and context engineering
-- **Date:** 2026-12-05
-- **Completed:**
-  - Initialized Git repository and added `origin` (`https://github.com/aniketbatham/X-Hiring.git`).
-  - Created `BRAINSTORM.md` from discovery decisions.
-  - Created `PRD.md`, `ARCHITECTURE.md`, `AGENTS.md`, `README.md`, `PROGRESS.md`, `docs/MILESTONES.md`, `docs/API_CONTRACTS.md`, `docs/DECISIONS.md`, and `.gitignore`.
-- **Verification:**
-  - Verified prerequisites: Python 3.14.7, Node v24.21.0, npm 11.19.0, Git 2.54.0.
-  - Confirmed no application code created in M0.
-- **Limitations / Open Questions:**
-  - Dependency versions in `backend/requirements.txt` and `frontend/package.json` will be pinned/verified during M1 and M2.
-  - Live Gemini model availability will be verified in M5 using the installed `google-genai` SDK.
-- **Next Step:** Commit M0, push `main` to `origin`, and begin **M1 — Deterministic matching and backend**.
+## M2 — Frontend & API Integration
+- **Status:** Completed
+- **Artifacts created:** `frontend/package.json`, `frontend/package-lock.json`, `frontend/vite.config.ts`, `frontend/tsconfig.json`, `frontend/index.html`, `frontend/src/main.tsx`, `frontend/src/App.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/index.css`, `frontend/src/setupTests.ts`, `frontend/src/App.test.tsx`.
+- **Verification:** `npm --prefix frontend test` -> `3 passed` (validation, `/api/match` score/skill pills, `insufficient_information` + error state); `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded in 255ms.
+- **Next step:** M3 — Persistent SQLite application tracking (`GET/POST /applications`, `PATCH/DELETE /applications/{id}`) and React Application Tracker view.
 
----
+## M3 — Persistence & Application Tracking
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/db.py`, `backend/app/services/applications.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/tests/test_applications.py`, `frontend/src/components/ApplicationTracker.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `10 passed` (includes SQLite persistence across simulated restart and 404/422 guards); `npm --prefix frontend test` -> `4 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M4 — Validated PDF processing (`POST /resume/extract` with PyPDF, <= 5 MB, <= 20 pages, no upload retention).
 
-## M1 — Deterministic matching and backend
-- **Date:** 2026-12-05
-- **Branch:** `feat/m1-backend`
-- **Completed:**
-  - Created modular FastAPI backend in `backend/app/`:
-    - [main.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/main.py)
-    - [skills.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/core/skills.py) (canonical vocabulary, aliases, boundary-aware regex extraction)
-    - [matcher.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/core/matcher.py) (`compute_standard_match` isolated from HTTP/AI)
-    - [match.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/schemas/match.py) (Pydantic schemas with 50,000-char limit and blank-text rejection)
-    - [health.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/routers/health.py) (`GET /health`) & [match.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/routers/match.py) (`POST /match`)
-  - Created `backend/requirements.txt` and `backend/tests/test_match.py`.
-- **Commands & Verification:**
-  - `cd backend && python3 -m venv .venv && .venv/bin/python -m pip install --upgrade pip && .venv/bin/python -m pip install -r requirements.txt`
-  - `cd backend && .venv/bin/python -m pytest -q` → **9 passed** (0 failed, 0 skipped) in 0.15s.
-- **Limitations:**
-  - Skill extraction is keyword/alias-based in M1; negation and future-intent handling are deferred to M8.
-- **Next Step:** Start Uvicorn (`uvicorn app.main:app --reload --port 8000`), verify Swagger `/docs`, commit M1, and integrate with M2 frontend.
+## M4 — PDF Processing
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/requirements.txt`, `backend/app/services/pdf_extractor.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/samples/sample_resume.pdf`, `backend/tests/test_pdf.py`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `14 passed` (synthetic PDF extraction, non-PDF/corrupt/oversized/>20 pages/encrypted/scanned PDF rejections); `npm --prefix frontend test` -> `5 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M5 — Gemini career advice (`google-genai` SDK) with bounded timeouts, single transient retry, and deterministic offline fallback.
 
----
+## M5 — Gemini & Reliable AI Integration
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/requirements.txt`, `backend/.env.example`, `backend/app/config.py`, `backend/app/schemas.py`, `backend/app/services/advisor.py`, `backend/app/main.py`, `backend/tests/test_advisor.py`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `19 passed` (mocked Gemini success, transient retry, no retry on auth/model errors, invalid JSON fallback, `AI_ENABLED=false` offline fallback); `npm --prefix frontend test` -> `6 passed`; `npm --prefix frontend run build` -> succeeded; `git check-ignore backend/.env` confirmed ignored.
+- **Next step:** M6 — Weighted matching and Opportunity Explorer (>= 12 clearly labeled fictional demo jobs, ranking, filters, save to tracker).
 
-## M4 — PDF processing
-- **Date:** 2026-12-05
-- **Branch:** `feat/m4-pdf`
-- **Completed:**
-  - Ran a `pypdf` spike on a synthetic in-memory PDF to verify embedded text extraction.
-  - Updated `backend/requirements.txt` with `pypdf` and `python-multipart`.
-  - Added [pdf_extractor.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/services/pdf_extractor.py) (`extract_text_from_pdf`): validates extension/content-type, `%PDF-` signature, 5 MB size cap, 20-page limit, and rejects corrupt, encrypted, or empty/scanned PDFs without OCR, disk retention, or external AI calls.
-  - Added [resume.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/schemas/resume.py) (`ResumeExtractResponse`) and [resume.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/routers/resume.py) (`POST /resume/extract`), registered in [main.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/main.py).
-  - Created synthetic sample PDF [sample_resume.pdf](file:///Users/aniketbatham/Desktop/Workshop_5/backend/samples/sample_resume.pdf) and comprehensive tests in [test_resume_extract.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/tests/test_resume_extract.py).
-- **Commands & Verification:**
-  - `cd backend && .venv/bin/python -m pip install -r requirements.txt` (`pypdf-6.21.4`, `python-multipart-0.0.34`)
-  - `cd backend && .venv/bin/python -m pytest -q` → **19 passed** (0 failed, 0 skipped) in 0.26s.
-- **Limitations:**
-  - Frontend PDF upload UI (`POST /api/resume/extract` populating the editable resume textarea) is deferred until M2/M3 `frontend/` is merged on this repo.
-- **Next Step:** Commit M4 and proceed to M5, M6, or M8 (or wire into `frontend/` once merged).
+## M6 — Weighted Matching & Opportunity Ranking
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/services/opportunities.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/tests/test_opportunities.py`, `frontend/src/components/OpportunityExplorer.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `24 passed` (`5/3/2` weighted math, equal weights parity, 422 on invalid weights, 13 labeled fictional demo jobs, ranking & filters); `npm --prefix frontend test` -> `7 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M7 — Career Mission Control (5 bounded roles, typed tool registry, SQLite mission state, explicit approve/reject for `save_application`).
 
----
+## M7 — Career Mission Control & Agentic AI
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/missions.py`, `backend/app/main.py`, `backend/tests/test_missions.py`, `frontend/src/components/MissionControl.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `27 passed` (offline mission, idempotent approve, reject without DB write, role permission enforcement, per-tool call cap, failed tool & timeout handling, mocked Gemini-assisted mission); `npm --prefix frontend test` -> `8 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M8 — Intelligence Lab & evaluation (`>= 24` labeled synthetic cases, dev/held-out split, baseline vs context-aware extraction, micro P/R/F1).
 
-## M5 — Gemini and reliable AI integration
-- **Date:** 2026-12-05
-- **Branch:** `feat/m5-gemini`
-- **Completed:**
-  - Verified `google-genai==3.7.0` (`client.interactions.create` with structured JSON `response_format` and `store=False`).
-  - Added [backend/.env.example](file:///Users/aniketbatham/Desktop/Workshop_5/backend/.env.example) and [config.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/config.py) (`GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_ENABLED`, `AI_TIMEOUT_SECONDS`).
-  - Added [advice.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/schemas/advice.py) (`CareerAdviceRequest`, `GeminiAdvicePayload`, `CareerAdviceResponse`), rejecting raw resume keys inside `candidate_context`.
-  - Added [advisor.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/services/advisor.py) (`generate_career_advice`, `build_offline_advice`) with ~10s deadline enforcement, max 1 transient retry (`429`/`5xx`/timeout), zero retries on `401`/`403`/`404`, strict structured output validation, deterministic offline fallback, and guaranteed score preservation.
-  - Added [advice.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/routers/advice.py) (`POST /career-advice`), wired into [main.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/main.py).
-  - Added mocked unit and API tests in [test_advice.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/tests/test_advice.py).
-- **Commands & Verification:**
-  - `cd backend && .venv/bin/python -m pip install -r requirements.txt` (`google-genai-3.7.0`)
-  - `cd backend && .venv/bin/python -m pytest -q` → **28 passed** (0 failed, 0 skipped) in 1.53s.
-  - `git check-ignore -v backend/.env` → ignored by `.gitignore:9`.
-- **Limitations:**
-  - Live Gemini API call was not run (no key configured in this environment); all Gemini behaviors are verified with mocked SDK calls and deterministic offline fallback.
-  - Frontend advice UI panel is deferred until M2/M3 `frontend/` is merged.
-- **Next Step:** Commit M5 and proceed to **M6 — Weighted matching and opportunity ranking** or **M8 — Intelligence Lab**.
+## M8 — Intelligence Lab, Evaluation & Explainability
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/schemas.py`, `backend/app/services/evaluation.py`, `backend/app/main.py`, `backend/tests/test_evaluation.py`, `frontend/src/components/IntelligenceLab.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `31 passed` (28 synthetic cases across 14 dev + 14 held-out, manual 75/60/66.7 math check, negation/future-intent evidence labels, genuine failure cases preserved); `npm --prefix frontend test` -> `9 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** Independent Feature — Smart Qualification Copilot (auto-tailored resume drafts + notification feed + 1-click approve & apply) and Company-Specific Interview & Confidence Coach.
 
----
+## Independent Feature — Smart Qualification Copilot & Interview Confidence Coach
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/copilot.py`, `backend/app/main.py`, `backend/tests/test_copilot.py`, `frontend/src/components/SmartCopilot.tsx`, `frontend/src/components/InterviewCoach.tsx`, `docs/INDEPENDENT_FEATURE_SPEC.md`, `docs/API_CONTRACTS.md`.
+- **Verification:** Covered in `backend/tests/test_copilot.py` (profile save, scan with simulated opportunity drop, tailored resume draft, idempotent apply, offline interview prep) and `frontend/src/App.test.tsx`.
 
-## M6 — Weighted matching and opportunity ranking
-- **Date:** 2026-12-05
-- **Branch:** `feat/m6-weighted-opportunities`
-- **Completed:**
-  - Extended [skills.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/core/skills.py) with `canonicalize_skill` and [matcher.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/core/matcher.py) with `compute_weighted_match`, `validate_and_normalize_weights`, and per-skill `SkillContribution` explanations.
-  - Extended [match.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/schemas/match.py) and [match.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/routers/match.py) (`POST /match`) with optional `mode` (`standard`/`weighted`), `weights`, and `include_contributions` while preserving M1 standard payloads.
-  - Added 14 clearly labeled fictional demo jobs in [opportunities.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/core/opportunities.py) and deterministic ranking/tie-breaking in [ranking.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/core/ranking.py).
-  - Added `GET /opportunities` and `POST /opportunities/rank` in [opportunities.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/routers/opportunities.py), wired into [main.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/main.py).
-  - Added tests in [test_weighted_and_opportunities.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/tests/test_weighted_and_opportunities.py).
-- **Commands & Verification:**
-  - `cd backend && .venv/bin/python -m pytest -q` → **35 passed** (0 failed, 0 skipped) in 1.43s.
-- **Limitations:**
-  - Frontend Opportunity Explorer UI and save-to-tracker button are deferred until M2/M3 `frontend/` and `/applications` are merged.
-- **Next Step:** Commit M6 and proceed to **M7 — Career Mission Control** or **M8 — Intelligence Lab**.
+## M9 & M10 — Product-Quality UI, Verification & Documentation
+- **Status:** Completed
+- **Artifacts created/updated:** `frontend/src/components/OverviewDashboard.tsx`, `frontend/src/index.css` (light/dark design tokens, notification badge, responsive layout), `frontend/src/App.tsx`, `README.md`, `PROGRESS.md`.
+- **Verification (exact post-final-edit outputs):**
+  - `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `33 passed, 3 warnings in 0.53s`
+  - `npm --prefix frontend test` -> `11 passed` (`src/App.test.tsx`, 11/11)
+  - `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`38 modules transformed`, `267ms`)
+  - API smoke script (`AI_ENABLED=false`, temp SQLite DB) -> `health ok`, `match_std 60.0`, `match_weighted 80.0`, `match_insufficient None`, `pdf 1 page / 88 chars`, `13 demo opps`, `eval overall 86.3 -> 97.64`, `eval held_out 84.85 -> 96.43`, `copilot 2 notifications`, `interview-prep 3+ technical questions`.
+- **Not run / Limitations:** Live Gemini API quota call and headless browser E2E not run; all AI paths verified via mocked tests and deterministic offline fallback.

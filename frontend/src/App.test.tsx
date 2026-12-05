@@ -1,0 +1,567 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+
+describe("Resume Analyzer (M2)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("validates empty input before calling /api/match", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/please provide both/i);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("calls /api/match and renders coverage score and skill pills", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          score: 60,
+          status: "matched",
+          mode: "standard",
+          matched_skills: ["python", "sql", "excel"],
+          missing_skills: ["aws", "docker"],
+          required_skills: ["python", "sql", "excel", "aws", "docker"],
+          candidate_skills: ["python", "sql", "excel", "tableau"],
+          contributions: [],
+          explanation: "Matched 3 of 5 recognized required skills (60.0% coverage).",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /load sample/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("60%")).toBeInTheDocument();
+    });
+    expect(screen.getByText(/matched skills \(3\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/missing required skills \(2\)/i)).toBeInTheDocument();
+  });
+
+  it("handles insufficient_information and API error states cleanly", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            score: null,
+            status: "insufficient_information",
+            mode: "standard",
+            matched_skills: [],
+            missing_skills: [],
+            required_skills: [],
+            candidate_skills: ["python"],
+            contributions: [],
+            explanation: "No recognized required skills were found.",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockRejectedValueOnce(new Error("Network offline"));
+
+    render(<App />);
+    fireEvent.change(screen.getByLabelText(/resume text/i), {
+      target: { value: "Python" },
+    });
+    fireEvent.change(screen.getByLabelText(/job description/i), {
+      target: { value: "Great communication" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
+    expect(await screen.findByText(/insufficient information/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/network offline/i);
+  });
+
+  it("navigates to Application Tracker, creates, updates, and deletes applications", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [],
+            analytics: {
+              total: 0,
+              by_status: { Saved: 0, Applied: 0, Interviewing: 0, Offer: 0, Rejected: 0 },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 1,
+            company: "DataPulse",
+            role: "Analyst Intern",
+            status: "Saved",
+            match_score: 80,
+            notes: "",
+            created_at: "2026-12-05T10:00:00Z",
+            updated_at: "2026-12-05T10:00:00Z",
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 1,
+                company: "DataPulse",
+                role: "Analyst Intern",
+                status: "Saved",
+                match_score: 80,
+                notes: "",
+                created_at: "2026-12-05T10:00:00Z",
+                updated_at: "2026-12-05T10:00:00Z",
+              },
+            ],
+            analytics: {
+              total: 1,
+              by_status: { Saved: 1, Applied: 0, Interviewing: 0, Offer: 0, Rejected: 0 },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /application tracker/i }));
+    expect(await screen.findByText(/pipeline analytics/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/company/i), {
+      target: { value: "DataPulse" },
+    });
+    fireEvent.change(screen.getByLabelText(/role/i), {
+      target: { value: "Analyst Intern" },
+    });
+    fireEvent.change(screen.getByLabelText(/match score/i), {
+      target: { value: "80" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save application/i }));
+
+    expect(await screen.findByText("DataPulse")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("uploads a resume PDF and populates the editable resume textarea", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          filename: "sample_resume.pdf",
+          page_count: 1,
+          char_count: 35,
+          extracted_text: "Skills: Python, SQL, FastAPI, Git",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(<App />);
+    const input = screen.getByLabelText(/upload resume pdf/i) as HTMLInputElement;
+    const file = new File(["%PDF-1.4 mock"], "sample_resume.pdf", {
+      type: "application/pdf",
+    });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText(/resume text/i) as HTMLTextAreaElement).value
+      ).toBe("Skills: Python, SQL, FastAPI, Git");
+    });
+  });
+
+  it("generates career advice and displays offline fallback badge without altering score", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            score: 60,
+            status: "matched",
+            mode: "standard",
+            matched_skills: ["python", "sql", "excel"],
+            missing_skills: ["aws", "docker"],
+            required_skills: ["python", "sql", "excel", "aws", "docker"],
+            candidate_skills: ["python", "sql", "excel", "tableau"],
+            contributions: [],
+            explanation: "Matched 3 of 5.",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            mode: "offline_fallback",
+            model: null,
+            summary: "Offline guidance for your goal. Current deterministic coverage is 60%.",
+            recommendations: ["Build an AWS + Docker project."],
+            priorities: ["Close gap in aws"],
+            roadmap: [
+              {
+                phase: "Weeks 1-2",
+                focus: "Core gap: aws",
+                actions: ["Deploy a small API container."],
+              },
+            ],
+            disclaimer: "Offline deterministic fallback active.",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /load sample/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
+    expect(await screen.findByText("60%")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /generate career advice/i }));
+    expect(await screen.findByText(/offline fallback/i)).toBeInTheDocument();
+    expect(screen.getByText("60%")).toBeInTheDocument();
+  });
+
+  it("ranks fictional demo opportunities and saves one to tracker", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            mode: "weighted",
+            total: 1,
+            items: [
+              {
+                opportunity: {
+                  id: "demo-01",
+                  is_demo: true,
+                  company: "PulseGrid Analytics (Demo)",
+                  role: "Junior Data Analyst",
+                  requirements: ["python", "sql", "excel"],
+                  weights: { python: 5, sql: 3, excel: 2 },
+                  experience_level: "Entry Level",
+                  location: "Remote",
+                  description: "Build KPI dashboards.",
+                },
+                match: {
+                  score: 80,
+                  status: "matched",
+                  mode: "weighted",
+                  matched_skills: ["python", "sql"],
+                  missing_skills: ["excel"],
+                  required_skills: ["python", "sql", "excel"],
+                  candidate_skills: ["python", "sql"],
+                  contributions: [
+                    { skill: "python", matched: true, weight: 5, contribution: 50 },
+                    { skill: "sql", matched: true, weight: 3, contribution: 30 },
+                    { skill: "excel", matched: false, weight: 2, contribution: 0 },
+                  ],
+                  explanation: "Weighted coverage: 80.0%.",
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 10,
+            company: "PulseGrid Analytics (Demo)",
+            role: "Junior Data Analyst",
+            status: "Saved",
+            match_score: 80,
+            notes: "Demo job",
+            created_at: "2026-12-05T10:00:00Z",
+            updated_at: "2026-12-05T10:00:00Z",
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /opportunity explorer/i }));
+    fireEvent.click(screen.getByRole("button", { name: /rank demo opportunities/i }));
+
+    expect(await screen.findByText("80%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /save to tracker/i }));
+    expect(await screen.findByText(/saved to tracker/i)).toBeInTheDocument();
+  });
+
+  it("launches Career Mission Control and handles explicit approval and rejection", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            mission_id: "msn-123",
+            objective: "Become an AI Engineer",
+            execution_mode: "offline_deterministic",
+            model: null,
+            profile: { recognized_skills: ["python", "sql"], skill_count: 2 },
+            ranked_opportunities: [],
+            skill_gaps: ["docker", "llm"],
+            roadmap: [
+              { phase: "Weeks 1-2", focus: "Docker", actions: ["Build container"] },
+            ],
+            critic_findings: ["Pending approval required before write."],
+            activity: [
+              {
+                step: 1,
+                role: "Profile Analyst",
+                tool_name: "analyze_profile",
+                status: "ok",
+                summary: "Extracted 2 skills.",
+                duration_ms: 1.2,
+              },
+            ],
+            pending_actions: [
+              {
+                action_id: "act-1",
+                mission_id: "msn-123",
+                tool_name: "save_application",
+                company: "VectorForge AI (Demo)",
+                role: "AI Engineer Intern",
+                match_score: 70,
+                notes: "Missing docker",
+                status: "pending",
+                application_id: null,
+              },
+            ],
+            limits: {
+              max_model_calls: 6,
+              used_model_calls: 0,
+              max_tool_calls: 10,
+              used_tool_calls: 4,
+              per_tool_cap: 2,
+              per_call_timeout_seconds: 10,
+              overall_deadline_seconds: 45,
+              elapsed_seconds: 0.02,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            action: {
+              action_id: "act-1",
+              mission_id: "msn-123",
+              tool_name: "save_application",
+              company: "VectorForge AI (Demo)",
+              role: "AI Engineer Intern",
+              match_score: 70,
+              notes: "Missing docker",
+              status: "approved",
+              application_id: 1,
+            },
+            already_processed: false,
+            application: null,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /mission control/i }));
+    fireEvent.click(screen.getByRole("button", { name: /launch mission/i }));
+
+    expect(await screen.findByText(/mission msn-123/i)).toBeInTheDocument();
+    expect(screen.getByText(/offline deterministic/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /approve & save/i }));
+    expect(await screen.findByText(/saved to tracker/i)).toBeInTheDocument();
+  });
+
+  it("loads Intelligence Lab metrics and case inspector", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          dataset_version: "hiretrack-synth-eval-v1.0",
+          total_examples: 28,
+          development_count: 14,
+          held_out_count: 14,
+          splits: [
+            {
+              split: "overall",
+              example_count: 28,
+              baseline: {
+                method: "keyword_baseline",
+                tp: 50,
+                fp: 15,
+                fn: 2,
+                precision: 76.92,
+                recall: 96.15,
+                f1: 85.47,
+              },
+              context_aware: {
+                method: "context_aware",
+                tp: 49,
+                fp: 1,
+                fn: 3,
+                precision: 98.0,
+                recall: 94.23,
+                f1: 96.08,
+              },
+            },
+          ],
+          examples: [
+            {
+              example_id: "dev-01",
+              split: "development",
+              category: "negation_and_future_intent",
+              text: "Never worked with Python. Professional experience with SQL.",
+              expected_skills: ["sql"],
+              baseline_predicted: ["python", "sql"],
+              context_predicted: ["sql"],
+              baseline_fp: ["python"],
+              baseline_fn: [],
+              context_fp: [],
+              context_fn: [],
+              evidence: [
+                {
+                  skill: "python",
+                  label: "negated",
+                  excerpt: "Never worked with Python",
+                  supported: false,
+                },
+                {
+                  skill: "sql",
+                  label: "practical_experience",
+                  excerpt: "Professional experience with SQL",
+                  supported: true,
+                },
+              ],
+              context_is_exact_match: true,
+            },
+          ],
+          failure_cases: [],
+          limitations: ["Rule-based clause splitting limitation."],
+          proficiency_note: "Evidence only, not proficiency.",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /intelligence lab/i }));
+    expect(await screen.findByText("hiretrack-synth-eval-v1.0")).toBeInTheDocument();
+    expect(screen.getByText("96.08%")).toBeInTheDocument();
+    expect(screen.getByText(/python \[negated\]/i)).toBeInTheDocument();
+  });
+
+  it("runs Smart Copilot profile scan, previews tailored resume, and opens Interview Coach", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify(null), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            full_name: "Aniket Sharma",
+            degree: "B.Tech CS",
+            graduation_year: "2026",
+            recognized_skills: ["python", "sql"],
+            projects_summary: "HireTrack AI",
+            target_roles: "AI Intern",
+            preferred_location: "All",
+            min_match_score: 50,
+            updated_at: "2026-12-05T10:00:00Z",
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            new_notifications: 1,
+            unread_count: 1,
+            mode: "offline_fallback",
+            notifications: [
+              {
+                id: 1,
+                opportunity_id: "sim-1",
+                company: "BharatAI Labs",
+                role: "AI Intern",
+                match_score: 80,
+                matched_skills: ["python", "sql"],
+                missing_skills: ["docker"],
+                tailored_resume_md: "# Aniket Sharma — Tailored Resume Draft",
+                message: "New 80% match: AI Intern at BharatAI Labs.",
+                status: "unread_pending",
+                application_id: null,
+                created_at: "2026-12-05T10:00:00Z",
+                updated_at: "2026-12-05T10:00:00Z",
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /smart copilot/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save qualification profile/i }));
+    expect(await screen.findByText(/qualification profile saved/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /run opportunity watcher scan/i }));
+    expect(await screen.findByText(/new 80% match/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /preview tailored resume/i }));
+    expect(screen.getByText(/aniket sharma — tailored resume draft/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /prepare interview/i }));
+    expect(screen.getByRole("heading", { name: /interview & confidence coach/i })).toBeInTheDocument();
+  });
+
+  it("generates Interview Coach technical questions and confidence tips", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            company: "VectorForge AI (Demo)",
+            role: "AI Engineer Intern",
+            mode: "offline_fallback",
+            model: null,
+            technical_questions: [
+              {
+                topic: "docker",
+                question: "How do you keep Docker images small?",
+                why_asked: "Gap check",
+                key_points: ["Use slim base image"],
+              },
+            ],
+            knowledge_boosters: [
+              {
+                concept: "DOCKER Readiness",
+                summary: "Understand container layers.",
+                quick_example: "Walk through a Dockerfile.",
+              },
+            ],
+            communication_tips: [
+              {
+                title: "Use STAR for Technical Stories",
+                tip: "Keep answers structured under 90 seconds.",
+                sample_phrase: "In my project, I built validation...",
+              },
+            ],
+            confidence_checklist: ["Speak slowly and pause."],
+            disclaimer: "Offline deterministic interview coach.",
+          }),
+          { status: 200 }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /interview coach/i }));
+    fireEvent.click(screen.getByRole("button", { name: /generate interview prep/i }));
+
+    expect(await screen.findByText(/how do you keep docker images small\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/use star for technical stories/i)).toBeInTheDocument();
+  });
+});
