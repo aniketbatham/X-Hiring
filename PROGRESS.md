@@ -7,7 +7,7 @@
 | M1 | Deterministic matching and backend | Completed |
 | M2 | Frontend and API integration | Pending |
 | M3 | Persistence and application tracking | Pending |
-| M4 | PDF processing | Pending |
+| M4 | PDF processing | Completed |
 | M5 | Gemini and reliable AI integration | Pending |
 | M6 | Weighted matching and opportunity ranking | Pending |
 | M7 | Career Mission Control and agentic AI | Pending |
@@ -50,3 +50,21 @@
 - **Limitations:**
   - Skill extraction is keyword/alias-based in M1; negation and future-intent handling are deferred to M8.
 - **Next Step:** Start Uvicorn (`uvicorn app.main:app --reload --port 8000`), verify Swagger `/docs`, commit M1, and integrate with M2 frontend.
+
+---
+
+## M4 — PDF processing
+- **Date:** 2026-12-05
+- **Branch:** `feat/m4-pdf`
+- **Completed:**
+  - Ran a `pypdf` spike on a synthetic in-memory PDF to verify embedded text extraction.
+  - Updated `backend/requirements.txt` with `pypdf` and `python-multipart`.
+  - Added [pdf_extractor.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/services/pdf_extractor.py) (`extract_text_from_pdf`): validates extension/content-type, `%PDF-` signature, 5 MB size cap, 20-page limit, and rejects corrupt, encrypted, or empty/scanned PDFs without OCR, disk retention, or external AI calls.
+  - Added [resume.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/schemas/resume.py) (`ResumeExtractResponse`) and [resume.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/routers/resume.py) (`POST /resume/extract`), registered in [main.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/main.py).
+  - Created synthetic sample PDF [sample_resume.pdf](file:///Users/aniketbatham/Desktop/Workshop_5/backend/samples/sample_resume.pdf) and comprehensive tests in [test_resume_extract.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/tests/test_resume_extract.py).
+- **Commands & Verification:**
+  - `cd backend && .venv/bin/python -m pip install -r requirements.txt` (`pypdf-6.21.4`, `python-multipart-0.0.34`)
+  - `cd backend && .venv/bin/python -m pytest -q` → **19 passed** (0 failed, 0 skipped) in 0.26s.
+- **Limitations:**
+  - Frontend PDF upload UI (`POST /api/resume/extract` populating the editable resume textarea) is deferred until M2/M3 `frontend/` is merged on this repo.
+- **Next Step:** Commit M4 and proceed to M5, M6, or M8 (or wire into `frontend/` once merged).

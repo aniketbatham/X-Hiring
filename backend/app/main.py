@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI
 
-from app.routers import health, match
+from app.routers import health, match, resume
 
 app = FastAPI(
     title="HireTrack AI API",
@@ -12,3 +12,4 @@ app = FastAPI(
 
 app.include_router(health.router)
 app.include_router(match.router)
+app.include_router(resume.router)
