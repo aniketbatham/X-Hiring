@@ -41,3 +41,9 @@
 - **Artifacts created/updated:** `backend/app/services/opportunities.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/tests/test_opportunities.py`, `frontend/src/components/OpportunityExplorer.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `24 passed` (`5/3/2` weighted math, equal weights parity, 422 on invalid weights, 13 labeled fictional demo jobs, ranking & filters); `npm --prefix frontend test` -> `7 passed`; `npm --prefix frontend run build` -> succeeded.
 - **Next step:** M7 — Career Mission Control (5 bounded roles, typed tool registry, SQLite mission state, explicit approve/reject for `save_application`).
+
+## M7 — Career Mission Control & Agentic AI
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/missions.py`, `backend/app/main.py`, `backend/tests/test_missions.py`, `frontend/src/components/MissionControl.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `27 passed` (5 bounded roles, role permission checks, per-tool cap = 2, SQLite mission state, explicit approve/reject idempotency, mocked Gemini synthesis, failing tool/timeout fallback); `npm --prefix frontend test` -> `8 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M8 — Intelligence Lab, synthetic labeled evaluation (dev vs held-out), context-aware extraction rules, and explainability.

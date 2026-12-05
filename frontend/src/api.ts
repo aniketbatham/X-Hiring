@@ -8,6 +8,9 @@ import type {
   HealthResponse,
   MatchRequestPayload,
   MatchResponse,
+  MissionActionResolutionResponse,
+  MissionCreatePayload,
+  MissionResponse,
   OpportunityItem,
   OpportunityRankPayload,
   OpportunityRankResponse,
@@ -113,4 +116,34 @@ export function rankOpportunities(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+}
+
+export function runCareerMission(
+  payload: MissionCreatePayload
+): Promise<MissionResponse> {
+  return apiRequest<MissionResponse>("/api/missions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function approveMissionAction(
+  missionId: string,
+  actionId: string
+): Promise<MissionActionResolutionResponse> {
+  return apiRequest<MissionActionResolutionResponse>(
+    `/api/missions/${missionId}/actions/${actionId}/approve`,
+    { method: "POST" }
+  );
+}
+
+export function rejectMissionAction(
+  missionId: string,
+  actionId: string
+): Promise<MissionActionResolutionResponse> {
+  return apiRequest<MissionActionResolutionResponse>(
+    `/api/missions/${missionId}/actions/${actionId}/reject`,
+    { method: "POST" }
+  );
 }

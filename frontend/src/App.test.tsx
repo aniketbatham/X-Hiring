@@ -294,4 +294,89 @@ describe("Resume Analyzer (M2)", () => {
     fireEvent.click(screen.getByRole("button", { name: /save to tracker/i }));
     expect(await screen.findByText(/saved to tracker/i)).toBeInTheDocument();
   });
+
+  it("launches Career Mission Control and handles explicit approval and rejection", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            mission_id: "msn-123",
+            objective: "Become an AI Engineer",
+            execution_mode: "offline_deterministic",
+            model: null,
+            profile: { recognized_skills: ["python", "sql"], skill_count: 2 },
+            ranked_opportunities: [],
+            skill_gaps: ["docker", "llm"],
+            roadmap: [
+              { phase: "Weeks 1-2", focus: "Docker", actions: ["Build container"] },
+            ],
+            critic_findings: ["Pending approval required before write."],
+            activity: [
+              {
+                step: 1,
+                role: "Profile Analyst",
+                tool_name: "analyze_profile",
+                status: "ok",
+                summary: "Extracted 2 skills.",
+                duration_ms: 1.2,
+              },
+            ],
+            pending_actions: [
+              {
+                action_id: "act-1",
+                mission_id: "msn-123",
+                tool_name: "save_application",
+                company: "VectorForge AI (Demo)",
+                role: "AI Engineer Intern",
+                match_score: 70,
+                notes: "Missing docker",
+                status: "pending",
+                application_id: null,
+              },
+            ],
+            limits: {
+              max_model_calls: 6,
+              used_model_calls: 0,
+              max_tool_calls: 10,
+              used_tool_calls: 4,
+              per_tool_cap: 2,
+              per_call_timeout_seconds: 10,
+              overall_deadline_seconds: 45,
+              elapsed_seconds: 0.02,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            action: {
+              action_id: "act-1",
+              mission_id: "msn-123",
+              tool_name: "save_application",
+              company: "VectorForge AI (Demo)",
+              role: "AI Engineer Intern",
+              match_score: 70,
+              notes: "Missing docker",
+              status: "approved",
+              application_id: 1,
+            },
+            already_processed: false,
+            application: null,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /mission control/i }));
+    fireEvent.click(screen.getByRole("button", { name: /launch mission/i }));
+
+    expect(await screen.findByText(/mission msn-123/i)).toBeInTheDocument();
+    expect(screen.getByText(/offline deterministic/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /approve & save/i }));
+    expect(await screen.findByText(/saved to tracker/i)).toBeInTheDocument();
+  });
 });

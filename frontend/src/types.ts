@@ -143,3 +143,69 @@ export interface OpportunityRankResponse {
   total: number;
   items: RankedOpportunity[];
 }
+
+export interface MissionCreatePayload {
+  profile_text: string;
+  objective: string;
+  preferences?: {
+    location?: string;
+    experience_level?: string;
+    mode?: "standard" | "weighted";
+  };
+}
+
+export interface MissionActivityEvent {
+  step: number;
+  role: string;
+  tool_name: string;
+  status: "ok" | "denied" | "error" | "skipped";
+  summary: string;
+  duration_ms: number;
+}
+
+export interface PendingMissionAction {
+  action_id: string;
+  mission_id: string;
+  tool_name: "save_application";
+  company: string;
+  role: string;
+  match_score: number | null;
+  notes: string;
+  status: "pending" | "approved" | "rejected";
+  application_id: number | null;
+}
+
+export interface MissionLimits {
+  max_model_calls: number;
+  used_model_calls: number;
+  max_tool_calls: number;
+  used_tool_calls: number;
+  per_tool_cap: number;
+  per_call_timeout_seconds: number;
+  overall_deadline_seconds: number;
+  elapsed_seconds: number;
+}
+
+export interface MissionResponse {
+  mission_id: string;
+  objective: string;
+  execution_mode: "gemini_assisted" | "offline_deterministic";
+  model: string | null;
+  profile: {
+    recognized_skills: string[];
+    skill_count: number;
+  };
+  ranked_opportunities: RankedOpportunity[];
+  skill_gaps: string[];
+  roadmap: RoadmapStep[];
+  critic_findings: string[];
+  activity: MissionActivityEvent[];
+  pending_actions: PendingMissionAction[];
+  limits: MissionLimits;
+}
+
+export interface MissionActionResolutionResponse {
+  action: PendingMissionAction;
+  already_processed: boolean;
+  application: ApplicationItem | null;
+}

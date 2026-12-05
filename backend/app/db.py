@@ -52,3 +52,33 @@ def init_db(db_path: Path | None = None) -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS missions (
+                mission_id TEXT PRIMARY KEY,
+                objective TEXT NOT NULL,
+                execution_mode TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS mission_actions (
+                action_id TEXT PRIMARY KEY,
+                mission_id TEXT NOT NULL,
+                tool_name TEXT NOT NULL,
+                company TEXT NOT NULL,
+                role TEXT NOT NULL,
+                match_score REAL NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected')),
+                application_id INTEGER NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (mission_id) REFERENCES missions(mission_id)
+            )
+            """
+        )

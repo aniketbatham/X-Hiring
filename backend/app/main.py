@@ -20,6 +20,9 @@ from app.schemas import (
     HealthResponse,
     MatchRequest,
     MatchResponse,
+    MissionActionResolutionResponse,
+    MissionCreateRequest,
+    MissionResponse,
     OpportunityItem,
     OpportunityRankRequest,
     OpportunityRankResponse,
@@ -33,6 +36,7 @@ from app.services.applications import (
     update_application,
 )
 from app.services.matcher import match_texts
+from app.services.missions import get_mission, resolve_mission_action, run_mission
 from app.services.opportunities import list_demo_opportunities, rank_opportunities
 from app.services.pdf_extractor import PdfValidationError, extract_text_from_pdf_bytes
 
@@ -151,3 +155,50 @@ def rank_opportunities_endpoint(
         total=len(items),
         items=items,
     )
+
+
+@app.post("/missions", response_model=MissionResponse)
+def create_mission_endpoint(payload: MissionCreateRequest) -> MissionResponse:
+    return run_mission(payload)
+
+
+@app.get("/missions/{mission_id}", response_model=MissionResponse)
+def get_mission_endpoint(mission_id: str) -> MissionResponse:
+    mission = get_mission(mission_id)
+    if mission is None:
+        raise HTTPException(status_code=404, detail="Mission not found.")
+    return mission
+
+
+@app.post(
+    "/missions/{mission_id}/actions/{action_id}/approve",
+    response_model=MissionActionResolutionResponse,
+)
+def approve_mission_action_endpoint(
+    mission_id: str,
+    action_id: str,
+) -> MissionActionResolutionResponse:
+    try:
+        result = resolve_mission_action(mission_id, action_id, decision="approve")
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Mission action not found.")
+    return result
+
+
+@app.post(
+    "/missions/{mission_id}/actions/{action_id}/reject",
+    response_model=MissionActionResolutionResponse,
+)
+def reject_mission_action_endpoint(
+    mission_id: str,
+    action_id: str,
+) -> MissionActionResolutionResponse:
+    try:
+        result = resolve_mission_action(mission_id, action_id, decision="reject")
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Mission action not found.")
+    return result

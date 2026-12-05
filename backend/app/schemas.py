@@ -228,3 +228,91 @@ class OpportunityRankResponse(BaseModel):
     mode: Literal["standard", "weighted"]
     total: int
     items: list[RankedOpportunity]
+
+
+AgentRole = Literal[
+    "Orchestrator",
+    "Profile Analyst",
+    "Opportunity Scout",
+    "Skill Strategist",
+    "Critic",
+]
+ActionStatus = Literal["pending", "approved", "rejected"]
+
+
+class MissionPreferences(BaseModel):
+    location: str | None = None
+    experience_level: str | None = None
+    mode: Literal["standard", "weighted"] = "weighted"
+
+
+class MissionCreateRequest(BaseModel):
+    profile_text: str = Field(..., min_length=1, max_length=30000)
+    objective: str = Field(..., min_length=1, max_length=600)
+    preferences: MissionPreferences = Field(default_factory=MissionPreferences)
+
+    @field_validator("profile_text", "objective")
+    @classmethod
+    def _clean_text(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Input must not be blank.")
+        return stripped
+
+
+class MissionProfileSummary(BaseModel):
+    recognized_skills: list[str]
+    skill_count: int
+
+
+class MissionActivityEvent(BaseModel):
+    step: int
+    role: AgentRole
+    tool_name: str
+    status: Literal["ok", "denied", "error", "skipped"]
+    summary: str
+    duration_ms: float
+
+
+class PendingMissionAction(BaseModel):
+    action_id: str
+    mission_id: str
+    tool_name: Literal["save_application"]
+    company: str
+    role: str
+    match_score: float | None
+    notes: str
+    status: ActionStatus
+    application_id: int | None = None
+
+
+class MissionLimits(BaseModel):
+    max_model_calls: int
+    used_model_calls: int
+    max_tool_calls: int
+    used_tool_calls: int
+    per_tool_cap: int
+    per_call_timeout_seconds: float
+    overall_deadline_seconds: float
+    elapsed_seconds: float
+
+
+class MissionResponse(BaseModel):
+    mission_id: str
+    objective: str
+    execution_mode: Literal["gemini_assisted", "offline_deterministic"]
+    model: str | None
+    profile: MissionProfileSummary
+    ranked_opportunities: list[RankedOpportunity]
+    skill_gaps: list[str]
+    roadmap: list[RoadmapStep]
+    critic_findings: list[str]
+    activity: list[MissionActivityEvent]
+    pending_actions: list[PendingMissionAction]
+    limits: MissionLimits
+
+
+class MissionActionResolutionResponse(BaseModel):
+    action: PendingMissionAction
+    already_processed: bool
+    application: ApplicationResponse | None = None

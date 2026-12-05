@@ -1,13 +1,14 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { analyzeMatch, extractResumePdf, generateCareerAdvice } from "./api";
 import { ApplicationTracker } from "./components/ApplicationTracker";
+import { MissionControl } from "./components/MissionControl";
 import { OpportunityExplorer } from "./components/OpportunityExplorer";
 import type { CareerAdviceResponse, MatchResponse } from "./types";
 
 const SAMPLE_RESUME = "Experienced with Python, SQL, Excel and Tableau.";
 const SAMPLE_JD = "Required skills: Python, SQL, Excel, AWS and Docker.";
 
-type TabKey = "analyzer" | "explorer" | "tracker";
+type TabKey = "analyzer" | "explorer" | "mission" | "tracker";
 
 function parseWeightInput(raw: string): Record<string, number> {
   const weights: Record<string, number> = {};
@@ -163,6 +164,14 @@ export function App() {
             onClick={() => setActiveTab("explorer")}
           >
             Opportunity Explorer
+          </button>
+          <button
+            type="button"
+            className="nav-tab"
+            aria-current={activeTab === "mission" ? "page" : undefined}
+            onClick={() => setActiveTab("mission")}
+          >
+            Mission Control
           </button>
           <button
             type="button"
@@ -405,6 +414,10 @@ export function App() {
 
         {activeTab === "explorer" && (
           <OpportunityExplorer initialResumeText={resumeText} />
+        )}
+
+        {activeTab === "mission" && (
+          <MissionControl initialProfileText={resumeText} />
         )}
 
         {activeTab === "tracker" && <ApplicationTracker />}
