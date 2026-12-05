@@ -42,6 +42,8 @@ export function SmartCopilot({
     "AI Engineer Intern, Junior Data Analyst, Backend Intern"
   );
   const [preferredLocation, setPreferredLocation] = useState("All");
+  const [preferredExperienceLevel, setPreferredExperienceLevel] = useState("All");
+  const [priorityCompanies, setPriorityCompanies] = useState("");
   const [minMatchScore, setMinMatchScore] = useState("55");
   const [automationMode, setAutomationMode] =
     useState<AutomationMode>("full_autopilot");
@@ -85,6 +87,8 @@ export function SmartCopilot({
           setProjectsSummary(prof.projects_summary);
           setTargetRoles(prof.target_roles);
           setPreferredLocation(prof.preferred_location);
+          setPreferredExperienceLevel(prof.preferred_experience_level ?? "All");
+          setPriorityCompanies(prof.priority_companies ?? "");
           setMinMatchScore(String(prof.min_match_score));
           setAutomationMode(prof.automation_mode ?? "full_autopilot");
         }
@@ -130,6 +134,8 @@ export function SmartCopilot({
         projects_summary: projectsSummary,
         target_roles: targetRoles,
         preferred_location: preferredLocation,
+        preferred_experience_level: preferredExperienceLevel,
+        priority_companies: priorityCompanies,
         min_match_score: scoreNum,
         automation_mode: automationMode,
       });
@@ -178,6 +184,8 @@ export function SmartCopilot({
         projects_summary: projectsSummary,
         target_roles: targetRoles,
         preferred_location: preferredLocation,
+        preferred_experience_level: preferredExperienceLevel,
+        priority_companies: priorityCompanies,
         min_match_score: scoreNum,
         automation_mode: automationMode,
       });
@@ -391,13 +399,26 @@ export function SmartCopilot({
 
           <div className="grid-2" style={{ marginTop: "0.85rem" }}>
             <div>
-              <label htmlFor="prof-roles">Target Roles</label>
+              <label htmlFor="prof-roles">Target Roles (What roles do you want?)</label>
               <input
                 id="prof-roles"
                 value={targetRoles}
                 onChange={(e) => setTargetRoles(e.target.value)}
+                placeholder="e.g. Backend Engineer, Data Analyst, AI Engineer"
               />
             </div>
+            <div>
+              <label htmlFor="prof-priority">Priority / Dream Companies (Apply First)</label>
+              <input
+                id="prof-priority"
+                value={priorityCompanies}
+                onChange={(e) => setPriorityCompanies(e.target.value)}
+                placeholder="e.g. CloudHarbor, VectorForge, PulseGrid"
+              />
+            </div>
+          </div>
+
+          <div className="grid-2" style={{ marginTop: "0.85rem" }}>
             <div className="grid-2">
               <div>
                 <label htmlFor="prof-loc">Preferred Location</label>
@@ -414,7 +435,22 @@ export function SmartCopilot({
                 </select>
               </div>
               <div>
-                <label htmlFor="prof-min">Min Match (%)</label>
+                <label htmlFor="prof-exp">Job Type / Level</label>
+                <select
+                  id="prof-exp"
+                  value={preferredExperienceLevel}
+                  onChange={(e) => setPreferredExperienceLevel(e.target.value)}
+                >
+                  <option value="All">All Levels</option>
+                  <option value="Intern">Intern</option>
+                  <option value="Entry Level">Entry Level</option>
+                  <option value="Junior">Junior</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="prof-min">Min Match Threshold % (Higher = More Selective)</label>
+              <div style={{ display: "flex", gap: "0.45rem", alignItems: "center" }}>
                 <input
                   id="prof-min"
                   type="number"
@@ -423,6 +459,17 @@ export function SmartCopilot({
                   value={minMatchScore}
                   onChange={(e) => setMinMatchScore(e.target.value)}
                 />
+                {["50", "70", "85"].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={`btn ${minMatchScore === preset ? "" : "btn-secondary"}`}
+                    style={{ padding: "0.42rem 0.7rem", fontSize: "0.78rem" }}
+                    onClick={() => setMinMatchScore(preset)}
+                  >
+                    {preset}%+
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -529,7 +576,12 @@ export function SmartCopilot({
                       {item.message}
                     </p>
                   </div>
-                  <div style={{ display: "flex", gap: "0.45rem", alignItems: "center" }}>
+                  <div style={{ display: "flex", gap: "0.45rem", alignItems: "center", flexWrap: "wrap" }}>
+                    {item.is_priority_company && (
+                      <span className="pill" style={{ background: "#fde047", color: "#0f172a", borderColor: "transparent" }}>
+                        Priority Company
+                      </span>
+                    )}
                     <span className="pill pill-matched">{item.match_score}% Match</span>
                     <span className={`pill ${item.status === "applied" ? "pill-matched" : "pill-accent"}`}>
                       {item.status === "applied" ? "Applied" : item.status}

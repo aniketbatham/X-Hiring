@@ -157,3 +157,37 @@ def test_full_autopilot_auto_tailors_and_auto_applies_on_new_opportunity(
         assert detail["company_overview"]
         assert detail["hiring_focus"]
         assert detail["tailored_resume_md"] is not None
+
+
+def test_copilot_respects_experience_level_and_priority_companies(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("HIRETRACK_DB_PATH", str(tmp_path / "filters.db"))
+    monkeypatch.setenv("AI_ENABLED", "false")
+
+    with TestClient(app) as client:
+        client.put(
+            "/copilot/profile",
+            json={
+                "full_name": "Karan Patel",
+                "degree": "Software Engineer",
+                "graduation_year": "2024",
+                "skills_input": "Python, SQL, FastAPI, Docker, Machine Learning",
+                "projects_summary": "API microservices",
+                "target_roles": "Backend Engineer",
+                "preferred_location": "All",
+                "preferred_experience_level": "Intern",
+                "priority_companies": "VectorForge",
+                "min_match_score": 50.0,
+                "automation_mode": "full_autopilot",
+            },
+        ).raise_for_status()
+
+        scan = client.post("/copilot/scan", json={}).json()
+        assert scan["auto_applied_count"] >= 1
+        # Priority company should be placed first and marked is_priority_company=True
+        first = scan["notifications"][0]
+        assert "VectorForge" in first["company"]
+        assert first["is_priority_company"] is True
+        assert "[Priority Company]" in first["message"]

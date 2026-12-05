@@ -659,6 +659,13 @@ describe("HireTrack AI Application", () => {
 
     render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /smart copilot/i }));
+    fireEvent.change(screen.getByLabelText(/priority \/ dream companies/i), {
+      target: { value: "PulseGrid" },
+    });
+    fireEvent.change(screen.getByLabelText(/job type \/ level/i), {
+      target: { value: "Entry Level" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "70%+" }));
     fireEvent.click(screen.getByRole("button", { name: /save qualification profile/i }));
     expect(await screen.findByText(/autopilot automatically matched & applied/i)).toBeInTheDocument();
   });

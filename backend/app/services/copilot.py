@@ -54,10 +54,11 @@ def save_qualification_profile(
             """
             INSERT INTO qualification_profiles (
                 id, full_name, degree, graduation_year, recognized_skills_json,
-                projects_summary, target_roles, preferred_location, min_match_score,
+                projects_summary, target_roles, preferred_location,
+                preferred_experience_level, priority_companies, min_match_score,
                 automation_mode, updated_at
             )
-            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 full_name = excluded.full_name,
                 degree = excluded.degree,
@@ -66,6 +67,8 @@ def save_qualification_profile(
                 projects_summary = excluded.projects_summary,
                 target_roles = excluded.target_roles,
                 preferred_location = excluded.preferred_location,
+                preferred_experience_level = excluded.preferred_experience_level,
+                priority_companies = excluded.priority_companies,
                 min_match_score = excluded.min_match_score,
                 automation_mode = excluded.automation_mode,
                 updated_at = excluded.updated_at
@@ -78,6 +81,8 @@ def save_qualification_profile(
                 payload.projects_summary.strip(),
                 payload.target_roles.strip(),
                 payload.preferred_location.strip() or "All",
+                payload.preferred_experience_level.strip() or "All",
+                payload.priority_companies.strip(),
                 float(payload.min_match_score),
                 payload.automation_mode,
                 now,
@@ -91,6 +96,8 @@ def save_qualification_profile(
         projects_summary=payload.projects_summary.strip(),
         target_roles=payload.target_roles.strip(),
         preferred_location=payload.preferred_location.strip() or "All",
+        preferred_experience_level=payload.preferred_experience_level.strip() or "All",
+        priority_companies=payload.priority_companies.strip(),
         min_match_score=float(payload.min_match_score),
         automation_mode=payload.automation_mode,
         updated_at=now,
@@ -103,7 +110,8 @@ def get_qualification_profile(db_path: Path | None = None) -> QualificationProfi
         row = conn.execute(
             """
             SELECT full_name, degree, graduation_year, recognized_skills_json,
-                   projects_summary, target_roles, preferred_location, min_match_score,
+                   projects_summary, target_roles, preferred_location,
+                   preferred_experience_level, priority_companies, min_match_score,
                    automation_mode, updated_at
             FROM qualification_profiles
             WHERE id = 1
@@ -119,6 +127,8 @@ def get_qualification_profile(db_path: Path | None = None) -> QualificationProfi
         projects_summary=row["projects_summary"],
         target_roles=row["target_roles"],
         preferred_location=row["preferred_location"],
+        preferred_experience_level=row["preferred_experience_level"],
+        priority_companies=row["priority_companies"],
         min_match_score=float(row["min_match_score"]),
         automation_mode=row["automation_mode"],
         updated_at=row["updated_at"],
@@ -175,6 +185,7 @@ def _row_to_notification(row: Any) -> CopilotNotificationItem:
         tailored_resume_md=row["tailored_resume_md"],
         message=row["message"],
         status=row["status"],
+        is_priority_company=bool(row["is_priority_company"]),
         application_id=int(row["application_id"]) if row["application_id"] is not None else None,
         created_at=row["created_at"],
         updated_at=row["updated_at"],
@@ -188,9 +199,9 @@ def list_copilot_notifications(db_path: Path | None = None) -> list[CopilotNotif
             """
             SELECT id, opportunity_id, company, role, match_score,
                    matched_skills_json, missing_skills_json, tailored_resume_md,
-                   message, status, application_id, created_at, updated_at
+                   message, status, is_priority_company, application_id, created_at, updated_at
             FROM copilot_notifications
-            ORDER BY id DESC
+            ORDER BY is_priority_company DESC, id DESC
             """
         ).fetchall()
     return [_row_to_notification(r) for r in rows]
@@ -230,6 +241,21 @@ def run_copilot_scan(
     auto_applied_count = 0
     now = _utc_now_iso()
     is_full_autopilot = profile.automation_mode == "full_autopilot"
+    priority_terms = [
+        p.strip().lower()
+        for p in profile.priority_companies.split(",")
+        if p.strip()
+    ]
+
+    def _is_priority(job: OpportunityItem) -> bool:
+        c_low = job.company.lower()
+        return any(term in c_low for term in priority_terms)
+
+    # Scan priority dream companies first!
+    ordered_catalog = sorted(
+        catalog,
+        key=lambda j: (0 if _is_priority(j) else 1),
+    )
 
     with get_connection(db_path) as conn:
         existing_rows = conn.execute(
@@ -237,12 +263,18 @@ def run_copilot_scan(
         ).fetchall()
         existing_opp_ids = {r["opportunity_id"] for r in existing_rows}
 
-        for job in catalog:
+        for job in ordered_catalog:
             if job.id in existing_opp_ids:
                 continue
             if (
                 profile.preferred_location.lower() != "all"
                 and job.location.lower() != profile.preferred_location.lower()
+            ):
+                continue
+            if (
+                profile.preferred_experience_level.lower() != "all"
+                and job.experience_level.lower()
+                != profile.preferred_experience_level.lower()
             ):
                 continue
 
@@ -254,6 +286,8 @@ def run_copilot_scan(
             if match.score is None or match.score < profile.min_match_score:
                 continue
 
+            is_prio = _is_priority(job)
+            prio_prefix = "[Priority Company] " if is_prio else ""
             tailored_md = build_tailored_resume_draft(
                 profile=profile,
                 company=job.company,
@@ -267,7 +301,7 @@ def run_copilot_scan(
             app_id: int | None = None
             if is_full_autopilot:
                 notes = (
-                    f"Auto-applied by HireTrack Autopilot ({match.score}% match) with tailored resume. "
+                    f"{prio_prefix}Auto-applied by X Hiring Autopilot ({match.score}% match) with tailored resume. "
                     f"Interview prep gaps: {', '.join(match.missing_skills) or 'none'}."
                 )
                 cursor = conn.execute(
@@ -281,12 +315,12 @@ def run_copilot_scan(
                 notif_status = "applied"
                 auto_applied_count += 1
                 message = (
-                    f"Auto-Applied ({match.score}% match): {job.role} at {job.company} ({job.location}). "
+                    f"{prio_prefix}Auto-Applied ({match.score}% match): {job.role} at {job.company} ({job.location}). "
                     "Tailored resume designed & Interview Coach ready."
                 )
             else:
                 message = (
-                    f"New {match.score}% match: {job.role} at {job.company} ({job.location}). "
+                    f"{prio_prefix}New {match.score}% match: {job.role} at {job.company} ({job.location}). "
                     "Tailored resume draft ready — review and click Apply."
                 )
 
@@ -295,9 +329,9 @@ def run_copilot_scan(
                 INSERT INTO copilot_notifications (
                     opportunity_id, company, role, match_score,
                     matched_skills_json, missing_skills_json, tailored_resume_md,
-                    message, status, application_id, created_at, updated_at
+                    message, status, is_priority_company, application_id, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job.id,
@@ -309,6 +343,7 @@ def run_copilot_scan(
                     tailored_md,
                     message,
                     notif_status,
+                    1 if is_prio else 0,
                     app_id,
                     now,
                     now,
@@ -339,7 +374,7 @@ def resolve_copilot_notification(
             """
             SELECT id, opportunity_id, company, role, match_score,
                    matched_skills_json, missing_skills_json, tailored_resume_md,
-                   message, status, application_id, created_at, updated_at
+                   message, status, is_priority_company, application_id, created_at, updated_at
             FROM copilot_notifications
             WHERE id = ?
             """,
@@ -410,7 +445,7 @@ def resolve_copilot_notification(
                 """
                 SELECT id, opportunity_id, company, role, match_score,
                        matched_skills_json, missing_skills_json, tailored_resume_md,
-                       message, status, application_id, created_at, updated_at
+                       message, status, is_priority_company, application_id, created_at, updated_at
                 FROM copilot_notifications
                 WHERE id = ?
                 """,
@@ -456,7 +491,7 @@ def resolve_copilot_notification(
             """
             SELECT id, opportunity_id, company, role, match_score,
                    matched_skills_json, missing_skills_json, tailored_resume_md,
-                   message, status, application_id, created_at, updated_at
+                   message, status, is_priority_company, application_id, created_at, updated_at
             FROM copilot_notifications
             WHERE id = ?
             """,

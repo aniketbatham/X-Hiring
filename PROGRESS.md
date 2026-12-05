@@ -83,3 +83,8 @@
 - **Status:** Completed
 - **Artifacts updated:** `BRAINSTORM.md`, `README.md`, `PROGRESS.md`, `docs/INDEPENDENT_FEATURE_SPEC.md`, `backend/app/schemas.py`, `backend/app/services/copilot.py`, `backend/app/main.py`, `backend/tests/test_copilot.py`, `frontend/index.html`, `frontend/src/App.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/components/OverviewDashboard.tsx`, `frontend/src/components/SmartCopilot.tsx`, `frontend/src/components/ApplicationTracker.tsx`, `frontend/src/components/InterviewCoach.tsx`, `frontend/src/App.test.tsx`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `34 passed`; `npm --prefix frontend test` -> `14 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`275ms`).
+
+## Autopilot Step 1 Precision Filters (Job Level, Threshold Presets & Priority Companies)
+- **Status:** Completed
+- **Artifacts updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/copilot.py`, `backend/tests/test_copilot.py`, `frontend/src/types.ts`, `frontend/src/components/SmartCopilot.tsx`, `frontend/src/App.test.tsx`, `README.md`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `35 passed`; `npm --prefix frontend test` -> `14 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`291ms`).

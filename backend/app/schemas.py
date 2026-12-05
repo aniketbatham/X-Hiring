@@ -391,6 +391,8 @@ class QualificationProfileRequest(BaseModel):
     projects_summary: str = Field(default="", max_length=2000)
     target_roles: str = Field(default="", max_length=300)
     preferred_location: str = Field(default="All", max_length=80)
+    preferred_experience_level: str = Field(default="All", max_length=60)
+    priority_companies: str = Field(default="", max_length=300)
     min_match_score: float = Field(default=50.0, ge=0.0, le=100.0)
     automation_mode: AutomationMode = "review_first"
 
@@ -411,6 +413,8 @@ class QualificationProfileResponse(BaseModel):
     projects_summary: str
     target_roles: str
     preferred_location: str
+    preferred_experience_level: str = "All"
+    priority_companies: str = ""
     min_match_score: float
     automation_mode: AutomationMode
     updated_at: str
@@ -442,6 +446,7 @@ class CopilotNotificationItem(BaseModel):
     tailored_resume_md: str
     message: str
     status: CopilotNotificationStatus
+    is_priority_company: bool = False
     application_id: int | None
     created_at: str
     updated_at: str

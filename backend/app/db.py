@@ -93,6 +93,8 @@ def init_db(db_path: Path | None = None) -> None:
                 projects_summary TEXT NOT NULL DEFAULT '',
                 target_roles TEXT NOT NULL DEFAULT '',
                 preferred_location TEXT NOT NULL DEFAULT 'All',
+                preferred_experience_level TEXT NOT NULL DEFAULT 'All',
+                priority_companies TEXT NOT NULL DEFAULT '',
                 min_match_score REAL NOT NULL DEFAULT 50.0,
                 automation_mode TEXT NOT NULL DEFAULT 'review_first',
                 updated_at TEXT NOT NULL
@@ -107,6 +109,14 @@ def init_db(db_path: Path | None = None) -> None:
             conn.execute(
                 "ALTER TABLE qualification_profiles ADD COLUMN automation_mode TEXT NOT NULL DEFAULT 'review_first'"
             )
+        if "preferred_experience_level" not in cols:
+            conn.execute(
+                "ALTER TABLE qualification_profiles ADD COLUMN preferred_experience_level TEXT NOT NULL DEFAULT 'All'"
+            )
+        if "priority_companies" not in cols:
+            conn.execute(
+                "ALTER TABLE qualification_profiles ADD COLUMN priority_companies TEXT NOT NULL DEFAULT ''"
+            )
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS copilot_notifications (
@@ -120,9 +130,18 @@ def init_db(db_path: Path | None = None) -> None:
                 tailored_resume_md TEXT NOT NULL,
                 message TEXT NOT NULL,
                 status TEXT NOT NULL CHECK (status IN ('unread_pending', 'applied', 'dismissed')),
+                is_priority_company INTEGER NOT NULL DEFAULT 0,
                 application_id INTEGER NULL,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             )
             """
         )
+        notif_cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(copilot_notifications)").fetchall()
+        }
+        if "is_priority_company" not in notif_cols:
+            conn.execute(
+                "ALTER TABLE copilot_notifications ADD COLUMN is_priority_company INTEGER NOT NULL DEFAULT 0"
+            )
