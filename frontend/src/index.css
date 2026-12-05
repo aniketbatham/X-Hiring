@@ -785,13 +785,57 @@ select:focus {
 }
 
 .autopilot-banner {
+  position: relative;
+  border-radius: 24px;
   background: linear-gradient(135deg, #4318a8 0%, #6d28d9 60%, #7c3aed 100%);
   color: #ffffff;
   border: none;
+  padding: 1.75rem 2rem;
+  box-shadow: 0 18px 44px rgba(76, 29, 149, 0.22);
 }
 
 .autopilot-banner .muted {
   color: #e2e8f0;
+}
+
+.copilot-step-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: var(--primary-soft);
+  color: var(--primary);
+  margin-bottom: 0.6rem;
+}
+
+.copilot-card-purple {
+  border-top: 4px solid var(--primary);
+}
+
+.copilot-card-pink {
+  border-top: 4px solid var(--accent-pink);
+}
+
+.copilot-card-orange {
+  border-top: 4px solid var(--accent-orange);
+}
+
+.copilot-form-group {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.copilot-alert-card {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 1.25rem;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
 }
 
 @media (max-width: 760px) {
