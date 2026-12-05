@@ -26,6 +26,8 @@ class Settings:
     gemini_model: str
     ai_timeout_seconds: float
     gemini_api_key: str | None
+    openrouter_api_key: str | None = None
+    openrouter_model: str = "google/gemini-4-neon"
 
 
 def _parse_bool(value: str | None, default: bool = False) -> bool:
@@ -53,11 +55,20 @@ def get_settings() -> Settings:
     except ValueError:
         timeout = 10.0
 
+    raw_gemini_key = os.getenv("GEMINI_API_KEY") or None
+    raw_openrouter_key = os.getenv("OPENROUTER_API_KEY") or None
+    if raw_gemini_key and raw_gemini_key.startswith("sk-or-") and not raw_openrouter_key:
+        raw_openrouter_key = raw_gemini_key
+        raw_gemini_key = None
+
     return Settings(
         service_name="hiretrack-ai",
         db_path=db_path,
         ai_enabled=_parse_bool(os.getenv("AI_ENABLED"), default=False),
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
         ai_timeout_seconds=timeout,
-        gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
+        gemini_api_key=raw_gemini_key,
+        openrouter_api_key=raw_openrouter_key,
+        openrouter_model=os.getenv("OPENROUTER_MODEL", "google/gemini-4-neon").strip()
+        or "google/gemini-4-neon",
     )

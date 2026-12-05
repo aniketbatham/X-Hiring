@@ -106,3 +106,10 @@
 - Verification:
   - `cd backend && .venv/bin/python -m pytest -v` -> `39 passed, 1 warning in 0.47s`
   - `cd frontend && npm test && npm run build` -> `15 passed (15)` (`src/App.test.tsx`), `vite build` succeeded (`325ms`)
+
+### Real OpenRouter AI Integration (2026-12-05)
+- Added OpenRouter support (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL=google/gemini-4-neon`, `AI_ENABLED=true`) in `backend/app/config.py`, `backend/app/services/gemini_client.py`, and `backend/app/services/chatbot.py` with bounded timeouts, single transient retry, JSON-fence stripping, and deterministic offline fallback.
+- Stored `OPENROUTER_API_KEY` securely in gitignored `backend/.env` locally and as an encrypted Vercel environment variable on `x-hiring`.
+- Verification:
+  - `cd backend && .venv/bin/python -m pytest -v` -> `40 passed, 1 warning in 0.45s`
+  - `cd frontend && npm test && npm run build` -> `15 passed (15)` (`src/App.test.tsx`), `vite build` succeeded (`315ms`)

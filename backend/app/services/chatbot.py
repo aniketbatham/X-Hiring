@@ -137,7 +137,7 @@ def generate_chat_reply(
 ) -> ChatResponse:
     """Generate an AI assistant reply using google-genai with bounded retry and offline fallback."""
     cfg = settings or get_settings()
-    if not cfg.ai_enabled or not cfg.gemini_api_key:
+    if not cfg.ai_enabled or (not cfg.gemini_api_key and not cfg.openrouter_api_key):
         return _build_offline_reply(req, user_profile=user_profile)
 
     history_lines = "\n".join(
@@ -150,31 +150,33 @@ def generate_chat_reply(
         if user_profile is not None
         else "User is browsing in guest mode."
     )
-    prompt = (
-        "You are the X Hiring AI Assistant — concise, encouraging, and accurate.\n"
+    system_instruction = (
+        "You are the X Hiring AI Assistant — concise, encouraging, and accurate. "
         "X Hiring tabs: overview, analyzer (Resume Analyzer), copilot (Smart Copilot), "
         "coach (Interview Coach), explorer (Opportunity Explorer), mission (Mission Control), "
-        "lab (Intelligence Lab), tracker (Application Tracker), profile (Profile).\n"
-        "Never invent or override numeric match scores.\n"
+        "lab (Intelligence Lab), tracker (Application Tracker), profile (Profile). "
+        "Never invent or override numeric match scores."
+    )
+    prompt = (
         f"Active tab: {req.context_tab or 'overview'}\n"
         f"{profile_summary}\n"
         f"Recent conversation:\n{history_lines or '(none)'}\n\n"
         f"User question: {req.message}\n"
-        "Return concise markdown (bold + bullet points) and optional suggested_tab."
+        "Return concise markdown (bold + bullet points) in `reply` and optional `suggested_tab`."
     )
 
-    try:
-        parsed = call_structured_interaction(
-            prompt=prompt,
-            schema_cls=_StructuredChatReply,
-            settings=cfg,
-            client_factory=client_factory,
-        )
+    parsed, _used_calls, _failure_reason = call_structured_interaction(
+        prompt=prompt,
+        system_instruction=system_instruction,
+        schema_cls=_StructuredChatReply,
+        settings=cfg,
+        client_factory=client_factory,
+    )
+    if parsed is not None:
         return ChatResponse(
             reply=parsed.reply,
             mode="gemini",
-            model=cfg.gemini_model,
+            model=cfg.openrouter_model if cfg.openrouter_api_key else cfg.gemini_model,
             suggested_tab=parsed.suggested_tab,
         )
-    except Exception:
-        return _build_offline_reply(req, user_profile=user_profile)
+    return _build_offline_reply(req, user_profile=user_profile)
