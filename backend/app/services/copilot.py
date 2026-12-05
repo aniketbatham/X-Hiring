@@ -259,13 +259,11 @@ def run_copilot_scan(
 
     with get_connection(db_path) as conn:
         existing_rows = conn.execute(
-            "SELECT opportunity_id FROM copilot_notifications"
+            "SELECT id, opportunity_id, status, is_priority_company, message FROM copilot_notifications"
         ).fetchall()
-        existing_opp_ids = {r["opportunity_id"] for r in existing_rows}
+        existing_by_opp = {r["opportunity_id"]: r for r in existing_rows}
 
         for job in ordered_catalog:
-            if job.id in existing_opp_ids:
-                continue
             if (
                 profile.preferred_location.lower() != "all"
                 and job.location.lower() != profile.preferred_location.lower()
@@ -296,6 +294,64 @@ def run_copilot_scan(
                 matched_skills=match.matched_skills,
                 missing_skills=match.missing_skills,
             )
+
+            existing = existing_by_opp.get(job.id)
+            if existing is not None:
+                existing_id = int(existing["id"])
+                existing_status = existing["status"]
+                if existing_status == "unread_pending" and is_full_autopilot:
+                    notes = (
+                        f"{prio_prefix}Auto-applied by X Hiring Autopilot ({match.score}% match) with tailored resume. "
+                        f"Interview prep gaps: {', '.join(match.missing_skills) or 'none'}."
+                    )
+                    cursor = conn.execute(
+                        """
+                        INSERT INTO applications (company, role, status, match_score, notes, created_at, updated_at)
+                        VALUES (?, ?, 'Applied', ?, ?, ?, ?)
+                        """,
+                        (job.company, job.role, float(match.score), notes, now, now),
+                    )
+                    app_id = int(cursor.lastrowid)
+                    new_msg = (
+                        f"{prio_prefix}Auto-Applied ({match.score}% match): {job.role} at {job.company} ({job.location}). "
+                        "Tailored resume designed & Interview Coach ready."
+                    )
+                    conn.execute(
+                        """
+                        UPDATE copilot_notifications
+                        SET match_score = ?, matched_skills_json = ?, missing_skills_json = ?,
+                            tailored_resume_md = ?, message = ?, status = 'applied',
+                            is_priority_company = ?, application_id = ?, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (
+                            match.score,
+                            json.dumps(match.matched_skills),
+                            json.dumps(match.missing_skills),
+                            tailored_md,
+                            new_msg,
+                            1 if is_prio else 0,
+                            app_id,
+                            now,
+                            existing_id,
+                        ),
+                    )
+                    auto_applied_count += 1
+                elif bool(existing["is_priority_company"]) != is_prio:
+                    msg = str(existing["message"])
+                    if is_prio and not msg.startswith("[Priority Company] "):
+                        msg = f"[Priority Company] {msg}"
+                    elif not is_prio and msg.startswith("[Priority Company] "):
+                        msg = msg.removeprefix("[Priority Company] ")
+                    conn.execute(
+                        """
+                        UPDATE copilot_notifications
+                        SET is_priority_company = ?, message = ?, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (1 if is_prio else 0, msg, now, existing_id),
+                    )
+                continue
 
             notif_status = "unread_pending"
             app_id: int | None = None

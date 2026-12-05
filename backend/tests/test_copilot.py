@@ -191,3 +191,49 @@ def test_copilot_respects_experience_level_and_priority_companies(
         assert "VectorForge" in first["company"]
         assert first["is_priority_company"] is True
         assert "[Priority Company]" in first["message"]
+
+
+def test_updating_to_priority_and_full_autopilot_upgrades_pending_notifications(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("HIRETRACK_DB_PATH", str(tmp_path / "upgrade.db"))
+    monkeypatch.setenv("AI_ENABLED", "false")
+
+    with TestClient(app) as client:
+        # First scan in review_first mode creates unread_pending without priority tag
+        client.put(
+            "/copilot/profile",
+            json={
+                "full_name": "Meera",
+                "degree": "B.Tech",
+                "graduation_year": "2025",
+                "skills_input": "Python, SQL, Machine Learning",
+                "min_match_score": 50.0,
+                "automation_mode": "review_first",
+            },
+        ).raise_for_status()
+        first_scan = client.post("/copilot/scan", json={}).json()
+        assert first_scan["unread_count"] >= 1
+        assert first_scan["auto_applied_count"] == 0
+
+        # Upgrade to full_autopilot + priority_companies="VectorForge"
+        client.put(
+            "/copilot/profile",
+            json={
+                "full_name": "Meera",
+                "degree": "B.Tech",
+                "graduation_year": "2025",
+                "skills_input": "Python, SQL, Machine Learning",
+                "priority_companies": "VectorForge",
+                "min_match_score": 50.0,
+                "automation_mode": "full_autopilot",
+            },
+        ).raise_for_status()
+        second_scan = client.post("/copilot/scan", json={}).json()
+        assert second_scan["auto_applied_count"] >= 1
+        assert second_scan["unread_count"] == 0
+        top = second_scan["notifications"][0]
+        assert "VectorForge" in top["company"]
+        assert top["is_priority_company"] is True
+        assert top["status"] == "applied"
