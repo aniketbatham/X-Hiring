@@ -86,6 +86,7 @@ export function OverviewDashboard({
   const [healthStatus, setHealthStatus] = useState<string>("Checking...");
   const [aiStatus, setAiStatus] = useState<string>("Offline Deterministic");
   const [totalApps, setTotalApps] = useState<number>(0);
+  const [byStatus, setByStatus] = useState<Record<string, number>>({});
   const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
   const [contextF1, setContextF1] = useState<string>("97.6%");
   const [baselineF1, setBaselineF1] = useState<string>("86.3%");
@@ -111,6 +112,7 @@ export function OverviewDashboard({
       }
       if (aRes.status === "fulfilled") {
         setTotalApps(aRes.value.analytics.total);
+        setByStatus(aRes.value.analytics.by_status ?? {});
       }
       if (nRes.status === "fulfilled") {
         const count = nRes.value.filter(
@@ -289,30 +291,71 @@ export function OverviewDashboard({
             </div>
 
             <div style={{ display: "grid", gap: "0.75rem", marginTop: "1.15rem" }}>
-              {[
-                { label: "Python & Backend", pct: 92, color: "#f472b6" },
-                { label: "SQL & Data Modeling", pct: 86, color: "#fb7185" },
-                { label: "FastAPI & REST APIs", pct: 80, color: "#a855f7" },
-                { label: "Docker & Cloud Basics", pct: 64, color: "#fb923c" },
-                { label: "Interview STAR Framing", pct: 78, color: "#facc15" },
-              ].map((bar) => (
-                <div key={bar.label}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", marginBottom: "0.25rem" }}>
-                    <span>{bar.label}</span>
-                    <strong>{bar.pct}%</strong>
-                  </div>
-                  <div className="progress-track">
-                    <div
-                      style={{
-                        width: `${bar.pct}%`,
-                        height: "100%",
-                        background: bar.color,
-                        borderRadius: "999px",
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+              {analyticsTab === "skills" ? (
+                <>
+                  <span className="muted" style={{ fontSize: "0.78rem" }}>
+                    Sample student readiness template (run Resume Analyzer for live match %)
+                  </span>
+                  {[
+                    { label: "Python & Backend (Sample)", pct: 92, color: "#f472b6" },
+                    { label: "SQL & Data Modeling (Sample)", pct: 86, color: "#fb7185" },
+                    { label: "FastAPI & REST APIs (Sample)", pct: 80, color: "#a855f7" },
+                    { label: "Docker & Cloud Basics (Sample)", pct: 64, color: "#fb923c" },
+                    { label: "Interview STAR Framing (Sample)", pct: 78, color: "#facc15" },
+                  ].map((bar) => (
+                    <div key={bar.label}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", marginBottom: "0.25rem" }}>
+                        <span>{bar.label}</span>
+                        <strong>{bar.pct}%</strong>
+                      </div>
+                      <div className="progress-track">
+                        <div
+                          style={{
+                            width: `${bar.pct}%`,
+                            height: "100%",
+                            background: bar.color,
+                            borderRadius: "999px",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <span className="muted" style={{ fontSize: "0.78rem" }}>
+                    Live SQLite Application Tracker counts (Total: {totalApps})
+                  </span>
+                  {[
+                    { stage: "Saved", color: "#a855f7" },
+                    { stage: "Applied", color: "#2563eb" },
+                    { stage: "Interviewing", color: "#facc15" },
+                    { stage: "Offer", color: "#10b981" },
+                    { stage: "Rejected", color: "#f43f8e" },
+                  ].map(({ stage, color }) => {
+                    const count = byStatus[stage] ?? 0;
+                    const pct = totalApps > 0 ? Math.round((count / totalApps) * 100) : 0;
+                    return (
+                      <div key={stage}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", marginBottom: "0.25rem" }}>
+                          <span>{stage}</span>
+                          <strong>{count} ({pct}%)</strong>
+                        </div>
+                        <div className="progress-track">
+                          <div
+                            style={{
+                              width: `${pct}%`,
+                              height: "100%",
+                              background: color,
+                              borderRadius: "999px",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
             </div>
           </div>
 
