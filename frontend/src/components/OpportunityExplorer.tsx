@@ -221,7 +221,7 @@ export function OpportunityExplorer({
                       flexWrap: "wrap",
                     }}
                   >
-                    <div>
+                    <div style={{ flex: "1 1 200px", minWidth: 0 }}>
                       <h4 style={{ margin: 0 }}>
                         {opportunity.role} — {opportunity.company}
                       </h4>
@@ -229,7 +229,7 @@ export function OpportunityExplorer({
                         {opportunity.location} · {opportunity.experience_level} · Fictional Demo
                       </p>
                     </div>
-                    <div style={{ textAlign: "right" }}>
+                    <div style={{ textAlign: "right", flexShrink: 0 }}>
                       <strong style={{ fontSize: "1.4rem", color: "var(--primary)" }}>
                         {match.score !== null ? `${match.score}%` : "N/A"}
                       </strong>

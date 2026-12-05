@@ -74,6 +74,16 @@ export function App({ initialTab = "overview" }: AppProps) {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      typeof navigator !== "undefined" &&
+      !/jsdom/i.test(navigator.userAgent)
+    ) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+  }, [activeTab]);
+
   async function handlePdfUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;

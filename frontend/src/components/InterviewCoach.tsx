@@ -268,7 +268,7 @@ export function InterviewCoach({ seed }: InterviewCoachProps) {
                     Why asked: {q.why_asked}
                   </span>
                   <textarea
-                    rows={2}
+                    rows={3}
                     placeholder="Draft your spoken answer outline here to practice clarity..."
                     value={practiceNotes[idx] ?? ""}
                     onChange={(e) =>
