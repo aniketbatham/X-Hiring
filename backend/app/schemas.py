@@ -1,0 +1,62 @@
+"""Pydantic request and response schemas for HireTrack AI."""
+
+from __future__ import annotations
+
+import math
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"]
+    service: str
+    ai_enabled: bool
+
+
+class MatchRequest(BaseModel):
+    resume_text: str = Field(..., min_length=1, max_length=30000)
+    job_description: str = Field(..., min_length=1, max_length=30000)
+    weights: dict[str, float] | None = None
+
+    @field_validator("resume_text", "job_description")
+    @classmethod
+    def _non_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Text input must not be blank.")
+        return stripped
+
+    @field_validator("weights")
+    @classmethod
+    def _valid_weights(cls, value: dict[str, float] | None) -> dict[str, float] | None:
+        if value is None:
+            return None
+        cleaned: dict[str, float] = {}
+        for key, weight in value.items():
+            norm_key = key.strip().lower()
+            if not norm_key:
+                raise ValueError("Weight skill key must not be blank.")
+            if not math.isfinite(weight) or weight <= 0:
+                raise ValueError(f"Weight for '{key}' must be a positive finite number.")
+            cleaned[norm_key] = float(weight)
+        return cleaned
+
+
+class SkillContribution(BaseModel):
+    skill: str
+    matched: bool
+    weight: float
+    contribution: float
+
+
+class MatchResponse(BaseModel):
+    score: float | None
+    status: Literal["matched", "insufficient_information"]
+    mode: Literal["standard", "weighted"]
+    matched_skills: list[str]
+    missing_skills: list[str]
+    required_skills: list[str]
+    candidate_skills: list[str]
+    contributions: list[SkillContribution]
+    explanation: str

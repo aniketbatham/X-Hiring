@@ -5,3 +5,9 @@
 - **Artifacts created:** `BRAINSTORM.md`, `PRD.md`, `ARCHITECTURE.md`, `AGENTS.md`, `README.md`, `PROGRESS.md`, `docs/MILESTONES.md`, `docs/API_CONTRACTS.md`, `docs/DECISIONS.md`, `.gitignore`.
 - **Verification:** Reviewed scope, core coverage formula (`unique matched required / unique required * 100`), unprefixed backend routes with Vite `/api` proxy, and non-goals. No application code written in M0.
 - **Next step:** M1 — Deterministic matching backend (`backend/app/main.py`, skill extractor, coverage matcher, `GET /health`, `POST /match`, `pytest`).
+
+## M1 — Deterministic Matching & Backend
+- **Status:** Completed
+- **Artifacts created:** `backend/requirements.txt`, `backend/app/main.py`, `backend/app/config.py`, `backend/app/schemas.py`, `backend/app/services/skills.py`, `backend/app/services/matcher.py`, `backend/tests/test_matching.py`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `8 passed` (3/5=60%, duplicates/case/aliases, zero/full overlap, empty recognized requirements returning `null`/`insufficient_information`, invalid input `422`, boundary awareness including sentence-ending punctuation).
+- **Next step:** M2 — React + TypeScript + Vite frontend with `/api` proxy and Vitest.
