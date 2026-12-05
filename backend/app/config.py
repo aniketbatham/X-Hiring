@@ -1,0 +1,54 @@
+"""Application configuration loaded from environment variables."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_DB_PATH = BASE_DIR / "data" / "hiretrack.db"
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Immutable runtime settings for HireTrack AI."""
+
+    service_name: str
+    db_path: Path
+    ai_enabled: bool
+    gemini_model: str
+    ai_timeout_seconds: float
+    gemini_api_key: str | None
+
+
+def _parse_bool(value: str | None, default: bool = False) -> bool:
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def get_settings() -> Settings:
+    """Read runtime configuration without exposing or logging secrets."""
+    env_file = BASE_DIR / ".env"
+    if env_file.exists():
+        load_dotenv(env_file, override=False)
+
+    raw_db = os.getenv("HIRETRACK_DB_PATH")
+    db_path = Path(raw_db) if raw_db else DEFAULT_DB_PATH
+    timeout_raw = os.getenv("AI_TIMEOUT_SECONDS", "10")
+    try:
+        timeout = max(1.0, float(timeout_raw))
+    except ValueError:
+        timeout = 10.0
+
+    return Settings(
+        service_name="hiretrack-ai",
+        db_path=db_path,
+        ai_enabled=_parse_bool(os.getenv("AI_ENABLED"), default=False),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+        ai_timeout_seconds=timeout,
+        gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
+    )

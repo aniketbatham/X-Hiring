@@ -1,0 +1,318 @@
+"""Pydantic request and response schemas for HireTrack AI."""
+
+from __future__ import annotations
+
+import math
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"]
+    service: str
+    ai_enabled: bool
+
+
+class MatchRequest(BaseModel):
+    resume_text: str = Field(..., min_length=1, max_length=30000)
+    job_description: str = Field(..., min_length=1, max_length=30000)
+    weights: dict[str, float] | None = None
+
+    @field_validator("resume_text", "job_description")
+    @classmethod
+    def _non_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Text input must not be blank.")
+        return stripped
+
+    @field_validator("weights")
+    @classmethod
+    def _valid_weights(cls, value: dict[str, float] | None) -> dict[str, float] | None:
+        if value is None:
+            return None
+        cleaned: dict[str, float] = {}
+        for key, weight in value.items():
+            norm_key = key.strip().lower()
+            if not norm_key:
+                raise ValueError("Weight skill key must not be blank.")
+            if not math.isfinite(weight) or weight <= 0:
+                raise ValueError(f"Weight for '{key}' must be a positive finite number.")
+            cleaned[norm_key] = float(weight)
+        return cleaned
+
+
+class SkillContribution(BaseModel):
+    skill: str
+    matched: bool
+    weight: float
+    contribution: float
+
+
+class MatchResponse(BaseModel):
+    score: float | None
+    status: Literal["matched", "insufficient_information"]
+    mode: Literal["standard", "weighted"]
+    matched_skills: list[str]
+    missing_skills: list[str]
+    required_skills: list[str]
+    candidate_skills: list[str]
+    contributions: list[SkillContribution]
+    explanation: str
+
+
+ApplicationStatus = Literal["Saved", "Applied", "Interviewing", "Offer", "Rejected"]
+
+
+class ApplicationCreate(BaseModel):
+    company: str = Field(..., min_length=1, max_length=160)
+    role: str = Field(..., min_length=1, max_length=160)
+    status: ApplicationStatus = "Saved"
+    match_score: float | None = Field(default=None, ge=0.0, le=100.0)
+    notes: str = Field(default="", max_length=2000)
+
+    @field_validator("company", "role")
+    @classmethod
+    def _strip_required_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field must not be blank.")
+        return cleaned
+
+    @field_validator("notes")
+    @classmethod
+    def _strip_notes(cls, value: str) -> str:
+        return value.strip()
+
+
+class ApplicationUpdate(BaseModel):
+    company: str | None = Field(default=None, min_length=1, max_length=160)
+    role: str | None = Field(default=None, min_length=1, max_length=160)
+    status: ApplicationStatus | None = None
+    match_score: float | None = Field(default=None, ge=0.0, le=100.0)
+    notes: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("company", "role")
+    @classmethod
+    def _strip_optional_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field must not be blank.")
+        return cleaned
+
+    @field_validator("notes")
+    @classmethod
+    def _strip_optional_notes(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
+
+
+class ApplicationResponse(BaseModel):
+    id: int
+    company: str
+    role: str
+    status: ApplicationStatus
+    match_score: float | None
+    notes: str
+    created_at: str
+    updated_at: str
+
+
+class ApplicationAnalytics(BaseModel):
+    total: int
+    by_status: dict[str, int]
+
+
+class ApplicationListResponse(BaseModel):
+    items: list[ApplicationResponse]
+    analytics: ApplicationAnalytics
+
+
+class DeleteResponse(BaseModel):
+    deleted: bool
+    id: int
+
+
+class PdfExtractResponse(BaseModel):
+    filename: str
+    page_count: int
+    char_count: int
+    extracted_text: str
+
+
+class RoadmapStep(BaseModel):
+    phase: str
+    focus: str
+    actions: list[str]
+
+
+class CareerAdviceRequest(BaseModel):
+    objective: str = Field(..., min_length=1, max_length=600)
+    score: float | None = Field(default=None, ge=0.0, le=100.0)
+    matched_skills: list[str] = Field(default_factory=list, max_length=60)
+    missing_skills: list[str] = Field(default_factory=list, max_length=60)
+    candidate_context: str = Field(default="", max_length=600)
+
+    @field_validator("objective")
+    @classmethod
+    def _clean_objective(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Objective must not be blank.")
+        return cleaned
+
+
+class CareerAdviceResponse(BaseModel):
+    mode: Literal["gemini", "offline_fallback"]
+    model: str | None
+    summary: str
+    recommendations: list[str]
+    priorities: list[str]
+    roadmap: list[RoadmapStep]
+    disclaimer: str
+
+
+class OpportunityItem(BaseModel):
+    id: str
+    is_demo: Literal[True] = True
+    company: str
+    role: str
+    requirements: list[str]
+    weights: dict[str, float]
+    experience_level: str
+    location: str
+    description: str
+
+
+class OpportunityRankRequest(BaseModel):
+    resume_text: str = Field(..., min_length=1, max_length=30000)
+    mode: Literal["standard", "weighted"] = "weighted"
+    custom_weights: dict[str, float] | None = None
+    location: str | None = None
+    experience_level: str | None = None
+    search: str | None = None
+    min_score: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    @field_validator("resume_text")
+    @classmethod
+    def _clean_resume(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Resume text must not be blank.")
+        return stripped
+
+    @field_validator("custom_weights")
+    @classmethod
+    def _valid_custom_weights(cls, value: dict[str, float] | None) -> dict[str, float] | None:
+        if value is None:
+            return None
+        cleaned: dict[str, float] = {}
+        for key, weight in value.items():
+            norm_key = key.strip().lower()
+            if not norm_key:
+                raise ValueError("Weight skill key must not be blank.")
+            if not math.isfinite(weight) or weight <= 0:
+                raise ValueError(f"Weight for '{key}' must be a positive finite number.")
+            cleaned[norm_key] = float(weight)
+        return cleaned
+
+
+class RankedOpportunity(BaseModel):
+    opportunity: OpportunityItem
+    match: MatchResponse
+
+
+class OpportunityRankResponse(BaseModel):
+    mode: Literal["standard", "weighted"]
+    total: int
+    items: list[RankedOpportunity]
+
+
+AgentRole = Literal[
+    "Orchestrator",
+    "Profile Analyst",
+    "Opportunity Scout",
+    "Skill Strategist",
+    "Critic",
+]
+ActionStatus = Literal["pending", "approved", "rejected"]
+
+
+class MissionPreferences(BaseModel):
+    location: str | None = None
+    experience_level: str | None = None
+    mode: Literal["standard", "weighted"] = "weighted"
+
+
+class MissionCreateRequest(BaseModel):
+    profile_text: str = Field(..., min_length=1, max_length=30000)
+    objective: str = Field(..., min_length=1, max_length=600)
+    preferences: MissionPreferences = Field(default_factory=MissionPreferences)
+
+    @field_validator("profile_text", "objective")
+    @classmethod
+    def _clean_text(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Input must not be blank.")
+        return stripped
+
+
+class MissionProfileSummary(BaseModel):
+    recognized_skills: list[str]
+    skill_count: int
+
+
+class MissionActivityEvent(BaseModel):
+    step: int
+    role: AgentRole
+    tool_name: str
+    status: Literal["ok", "denied", "error", "skipped"]
+    summary: str
+    duration_ms: float
+
+
+class PendingMissionAction(BaseModel):
+    action_id: str
+    mission_id: str
+    tool_name: Literal["save_application"]
+    company: str
+    role: str
+    match_score: float | None
+    notes: str
+    status: ActionStatus
+    application_id: int | None = None
+
+
+class MissionLimits(BaseModel):
+    max_model_calls: int
+    used_model_calls: int
+    max_tool_calls: int
+    used_tool_calls: int
+    per_tool_cap: int
+    per_call_timeout_seconds: float
+    overall_deadline_seconds: float
+    elapsed_seconds: float
+
+
+class MissionResponse(BaseModel):
+    mission_id: str
+    objective: str
+    execution_mode: Literal["gemini_assisted", "offline_deterministic"]
+    model: str | None
+    profile: MissionProfileSummary
+    ranked_opportunities: list[RankedOpportunity]
+    skill_gaps: list[str]
+    roadmap: list[RoadmapStep]
+    critic_findings: list[str]
+    activity: list[MissionActivityEvent]
+    pending_actions: list[PendingMissionAction]
+    limits: MissionLimits
+
+
+class MissionActionResolutionResponse(BaseModel):
+    action: PendingMissionAction
+    already_processed: bool
+    application: ApplicationResponse | None = None

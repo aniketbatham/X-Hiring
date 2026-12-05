@@ -1,32 +1,49 @@
 # HireTrack AI — Progress Log
 
-## Milestone Status
-| Milestone | Title | Status |
-|---|---|---|
-| M0 | Architecture, algorithm design and context engineering | Completed |
-| M1 | Deterministic matching and backend | Pending |
-| M2 | Frontend and API integration | Pending |
-| M3 | Persistence and application tracking | Pending |
-| M4 | PDF processing | Pending |
-| M5 | Gemini and reliable AI integration | Pending |
-| M6 | Weighted matching and opportunity ranking | Pending |
-| M7 | Career Mission Control and agentic AI | Pending |
-| M8 | Intelligence Lab, evaluation and explainability | Pending |
-| M9 | Google Stitch and product-quality UI | Pending |
-| M10 | Testing, verification and deployment | Pending |
+## M0 — Architecture, Algorithm Design & Context Engineering
+- **Status:** Completed
+- **Artifacts created:** `BRAINSTORM.md`, `PRD.md`, `ARCHITECTURE.md`, `AGENTS.md`, `README.md`, `PROGRESS.md`, `docs/MILESTONES.md`, `docs/API_CONTRACTS.md`, `docs/DECISIONS.md`, `.gitignore`.
+- **Verification:** Reviewed scope, core coverage formula (`unique matched required / unique required * 100`), unprefixed backend routes with Vite `/api` proxy, and non-goals. No application code written in M0.
+- **Next step:** M1 — Deterministic matching backend (`backend/app/main.py`, skill extractor, coverage matcher, `GET /health`, `POST /match`, `pytest`).
 
----
+## M1 — Deterministic Matching & Backend
+- **Status:** Completed
+- **Artifacts created:** `backend/requirements.txt`, `backend/app/main.py`, `backend/app/config.py`, `backend/app/schemas.py`, `backend/app/services/skills.py`, `backend/app/services/matcher.py`, `backend/tests/test_matching.py`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `8 passed` (3/5=60%, duplicates/case/aliases, zero/full overlap, empty recognized requirements returning `null`/`insufficient_information`, invalid input `422`, boundary awareness including sentence-ending punctuation).
+- **Next step:** M2 — React + TypeScript + Vite frontend with `/api` proxy and Vitest.
 
-## M0 — Architecture, algorithm design and context engineering
-- **Date:** 2026-12-05
-- **Completed:**
-  - Initialized Git repository and added `origin` (`https://github.com/aniketbatham/X-Hiring.git`).
-  - Created `BRAINSTORM.md` from discovery decisions.
-  - Created `PRD.md`, `ARCHITECTURE.md`, `AGENTS.md`, `README.md`, `PROGRESS.md`, `docs/MILESTONES.md`, `docs/API_CONTRACTS.md`, `docs/DECISIONS.md`, and `.gitignore`.
-- **Verification:**
-  - Verified prerequisites: Python 3.14.7, Node v24.21.0, npm 11.19.0, Git 2.54.0.
-  - Confirmed no application code created in M0.
-- **Limitations / Open Questions:**
-  - Dependency versions in `backend/requirements.txt` and `frontend/package.json` will be pinned/verified during M1 and M2.
-  - Live Gemini model availability will be verified in M5 using the installed `google-genai` SDK.
-- **Next Step:** Commit M0, push `main` to `origin`, and begin **M1 — Deterministic matching and backend**.
+## M2 — Frontend & API Integration
+- **Status:** Completed
+- **Artifacts created:** `frontend/package.json`, `frontend/package-lock.json`, `frontend/vite.config.ts`, `frontend/tsconfig.json`, `frontend/index.html`, `frontend/src/main.tsx`, `frontend/src/App.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/index.css`, `frontend/src/setupTests.ts`, `frontend/src/App.test.tsx`.
+- **Verification:** `npm --prefix frontend test` -> `3 passed` (validation, `/api/match` score/skill pills, `insufficient_information` + error state); `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded in 255ms.
+- **Next step:** M3 — Persistent SQLite application tracking (`GET/POST /applications`, `PATCH/DELETE /applications/{id}`) and React Application Tracker view.
+
+## M3 — Persistence & Application Tracking
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/db.py`, `backend/app/services/applications.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/tests/test_applications.py`, `frontend/src/components/ApplicationTracker.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `10 passed` (includes SQLite persistence across simulated restart and 404/422 guards); `npm --prefix frontend test` -> `4 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M4 — Validated PDF processing (`POST /resume/extract` with PyPDF, <= 5 MB, <= 20 pages, no upload retention).
+
+## M4 — PDF Processing
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/requirements.txt`, `backend/app/services/pdf_extractor.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/samples/sample_resume.pdf`, `backend/tests/test_pdf.py`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `14 passed` (synthetic PDF extraction, non-PDF/corrupt/oversized/>20 pages/encrypted/scanned PDF rejections); `npm --prefix frontend test` -> `5 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M5 — Gemini career advice (`google-genai` SDK) with bounded timeouts, single transient retry, and deterministic offline fallback.
+
+## M5 — Gemini & Reliable AI Integration
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/requirements.txt`, `backend/.env.example`, `backend/app/config.py`, `backend/app/schemas.py`, `backend/app/services/advisor.py`, `backend/app/main.py`, `backend/tests/test_advisor.py`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `19 passed` (mocked Gemini success, transient retry, no retry on auth/model errors, invalid JSON fallback, `AI_ENABLED=false` offline fallback); `npm --prefix frontend test` -> `6 passed`; `npm --prefix frontend run build` -> succeeded; `git check-ignore backend/.env` confirmed ignored.
+- **Next step:** M6 — Weighted matching and Opportunity Explorer (>= 12 clearly labeled fictional demo jobs, ranking, filters, save to tracker).
+
+## M6 — Weighted Matching & Opportunity Ranking
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/services/opportunities.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/tests/test_opportunities.py`, `frontend/src/components/OpportunityExplorer.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `24 passed` (`5/3/2` weighted math, equal weights parity, 422 on invalid weights, 13 labeled fictional demo jobs, ranking & filters); `npm --prefix frontend test` -> `7 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M7 — Career Mission Control (5 bounded roles, typed tool registry, SQLite mission state, explicit approve/reject for `save_application`).
+
+## M7 — Career Mission Control & Agentic AI
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/missions.py`, `backend/app/main.py`, `backend/tests/test_missions.py`, `frontend/src/components/MissionControl.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `27 passed` (offline mission, idempotent approve, reject without DB write, role permission enforcement, per-tool call cap, failed tool & timeout handling, mocked Gemini-assisted mission); `npm --prefix frontend test` -> `8 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M8 — Intelligence Lab & evaluation (`>= 24` labeled synthetic cases, dev/held-out split, baseline vs context-aware extraction, micro P/R/F1).
