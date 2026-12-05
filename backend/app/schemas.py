@@ -133,3 +133,10 @@ class ApplicationListResponse(BaseModel):
 class DeleteResponse(BaseModel):
     deleted: bool
     id: int
+
+
+class PdfExtractResponse(BaseModel):
+    filename: str
+    page_count: int
+    char_count: int
+    extracted_text: str

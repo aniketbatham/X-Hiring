@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 import logging
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, File, HTTPException, UploadFile, status
 
 from app.config import get_settings
 from app.db import init_db
@@ -18,6 +18,7 @@ from app.schemas import (
     HealthResponse,
     MatchRequest,
     MatchResponse,
+    PdfExtractResponse,
 )
 from app.services.applications import (
     create_application,
@@ -26,6 +27,7 @@ from app.services.applications import (
     update_application,
 )
 from app.services.matcher import match_texts
+from app.services.pdf_extractor import PdfValidationError, extract_text_from_pdf_bytes
 
 logger = logging.getLogger("hiretrack")
 
@@ -97,3 +99,18 @@ def delete_application_endpoint(app_id: int) -> DeleteResponse:
     if not deleted:
         raise HTTPException(status_code=404, detail="Application not found.")
     return DeleteResponse(deleted=True, id=app_id)
+
+
+@app.post("/resume/extract", response_model=PdfExtractResponse)
+async def extract_resume_pdf_endpoint(
+    file: UploadFile = File(...),
+) -> PdfExtractResponse:
+    content = await file.read()
+    try:
+        return extract_text_from_pdf_bytes(
+            content=content,
+            filename=file.filename or "resume.pdf",
+            content_type=file.content_type,
+        )
+    except PdfValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

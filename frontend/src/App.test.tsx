@@ -152,4 +152,31 @@ describe("Resume Analyzer (M2)", () => {
     expect(await screen.findByText("DataPulse")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
+
+  it("uploads a resume PDF and populates the editable resume textarea", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          filename: "sample_resume.pdf",
+          page_count: 1,
+          char_count: 35,
+          extracted_text: "Skills: Python, SQL, FastAPI, Git",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(<App />);
+    const input = screen.getByLabelText(/upload resume pdf/i) as HTMLInputElement;
+    const file = new File(["%PDF-1.4 mock"], "sample_resume.pdf", {
+      type: "application/pdf",
+    });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText(/resume text/i) as HTMLTextAreaElement).value
+      ).toBe("Skills: Python, SQL, FastAPI, Git");
+    });
+  });
 });

@@ -80,3 +80,10 @@ export interface ApplicationUpdatePayload {
   match_score?: number | null;
   notes?: string;
 }
+
+export interface PdfExtractResponse {
+  filename: string;
+  page_count: number;
+  char_count: number;
+  extracted_text: string;
+}

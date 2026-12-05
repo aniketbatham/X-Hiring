@@ -23,3 +23,9 @@
 - **Artifacts created/updated:** `backend/app/db.py`, `backend/app/services/applications.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/tests/test_applications.py`, `frontend/src/components/ApplicationTracker.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `10 passed` (includes SQLite persistence across simulated restart and 404/422 guards); `npm --prefix frontend test` -> `4 passed`; `npm --prefix frontend run build` -> succeeded.
 - **Next step:** M4 — Validated PDF processing (`POST /resume/extract` with PyPDF, <= 5 MB, <= 20 pages, no upload retention).
+
+## M4 — PDF Processing
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/requirements.txt`, `backend/app/services/pdf_extractor.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/samples/sample_resume.pdf`, `backend/tests/test_pdf.py`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `14 passed` (synthetic PDF extraction, non-PDF/corrupt/oversized/>20 pages/encrypted/scanned PDF rejections); `npm --prefix frontend test` -> `5 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M5 — Gemini career advice (`google-genai` SDK) with bounded timeouts, single transient retry, and deterministic offline fallback.

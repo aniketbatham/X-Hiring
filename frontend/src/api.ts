@@ -6,6 +6,7 @@ import type {
   HealthResponse,
   MatchRequestPayload,
   MatchResponse,
+  PdfExtractResponse,
 } from "./types";
 
 async function parseError(res: Response): Promise<string> {
@@ -73,5 +74,14 @@ export function deleteApplication(
 ): Promise<{ deleted: boolean; id: number }> {
   return apiRequest<{ deleted: boolean; id: number }>(`/api/applications/${id}`, {
     method: "DELETE",
+  });
+}
+
+export function extractResumePdf(file: File): Promise<PdfExtractResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiRequest<PdfExtractResponse>("/api/resume/extract", {
+    method: "POST",
+    body: formData,
   });
 }

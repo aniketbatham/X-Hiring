@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { analyzeMatch } from "./api";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { analyzeMatch, extractResumePdf } from "./api";
 import { ApplicationTracker } from "./components/ApplicationTracker";
 import type { MatchResponse } from "./types";
 
@@ -13,8 +13,32 @@ export function App() {
   const [resumeText, setResumeText] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [loading, setLoading] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfMeta, setPdfMeta] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<MatchResponse | null>(null);
+
+  async function handlePdfUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setPdfMeta(null);
+    setPdfLoading(true);
+    try {
+      const extracted = await extractResumePdf(file);
+      setResumeText(extracted.extracted_text);
+      setPdfMeta(
+        `Extracted ${extracted.char_count} characters from ${extracted.filename} (${extracted.page_count} page${extracted.page_count === 1 ? "" : "s"}). Review before analyzing.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to extract text from PDF."
+      );
+    } finally {
+      setPdfLoading(false);
+      event.target.value = "";
+    }
+  }
 
   async function handleAnalyze(event: FormEvent) {
     event.preventDefault();
@@ -85,13 +109,28 @@ export function App() {
             <form onSubmit={handleAnalyze}>
               <div className="grid-2">
                 <div>
-                  <label htmlFor="resume-text">Resume Text</label>
+                  <label htmlFor="resume-pdf">Upload Resume PDF (optional, &lt;= 5 MB, &lt;= 20 pages)</label>
+                  <input
+                    id="resume-pdf"
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    onChange={(e) => void handlePdfUpload(e)}
+                    disabled={pdfLoading}
+                  />
+                  {pdfMeta && (
+                    <p className="muted" style={{ fontSize: "0.85rem", marginTop: "0.35rem" }}>
+                      {pdfMeta}
+                    </p>
+                  )}
+                  <label htmlFor="resume-text" style={{ marginTop: "0.75rem" }}>
+                    Resume Text
+                  </label>
                   <textarea
                     id="resume-text"
                     rows={7}
                     value={resumeText}
                     onChange={(e) => setResumeText(e.target.value)}
-                    placeholder="Paste your resume skills and experience..."
+                    placeholder="Paste your resume skills and experience or upload a text PDF..."
                   />
                 </div>
                 <div>
