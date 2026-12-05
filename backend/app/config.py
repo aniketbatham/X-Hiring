@@ -6,6 +6,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "hiretrack.db"
 
@@ -30,6 +32,10 @@ def _parse_bool(value: str | None, default: bool = False) -> bool:
 
 def get_settings() -> Settings:
     """Read runtime configuration without exposing or logging secrets."""
+    env_file = BASE_DIR / ".env"
+    if env_file.exists():
+        load_dotenv(env_file, override=False)
+
     raw_db = os.getenv("HIRETRACK_DB_PATH")
     db_path = Path(raw_db) if raw_db else DEFAULT_DB_PATH
     timeout_raw = os.getenv("AI_TIMEOUT_SECONDS", "10")

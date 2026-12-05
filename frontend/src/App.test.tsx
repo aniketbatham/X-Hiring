@@ -179,4 +179,53 @@ describe("Resume Analyzer (M2)", () => {
       ).toBe("Skills: Python, SQL, FastAPI, Git");
     });
   });
+
+  it("generates career advice and displays offline fallback badge without altering score", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            score: 60,
+            status: "matched",
+            mode: "standard",
+            matched_skills: ["python", "sql", "excel"],
+            missing_skills: ["aws", "docker"],
+            required_skills: ["python", "sql", "excel", "aws", "docker"],
+            candidate_skills: ["python", "sql", "excel", "tableau"],
+            contributions: [],
+            explanation: "Matched 3 of 5.",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            mode: "offline_fallback",
+            model: null,
+            summary: "Offline guidance for your goal. Current deterministic coverage is 60%.",
+            recommendations: ["Build an AWS + Docker project."],
+            priorities: ["Close gap in aws"],
+            roadmap: [
+              {
+                phase: "Weeks 1-2",
+                focus: "Core gap: aws",
+                actions: ["Deploy a small API container."],
+              },
+            ],
+            disclaimer: "Offline deterministic fallback active.",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /load sample/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
+    expect(await screen.findByText("60%")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /generate career advice/i }));
+    expect(await screen.findByText(/offline fallback/i)).toBeInTheDocument();
+    expect(screen.getByText("60%")).toBeInTheDocument();
+  });
 });

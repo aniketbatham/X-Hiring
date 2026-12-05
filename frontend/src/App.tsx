@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { analyzeMatch, extractResumePdf } from "./api";
+import { analyzeMatch, extractResumePdf, generateCareerAdvice } from "./api";
 import { ApplicationTracker } from "./components/ApplicationTracker";
-import type { MatchResponse } from "./types";
+import type { CareerAdviceResponse, MatchResponse } from "./types";
 
 const SAMPLE_RESUME = "Experienced with Python, SQL, Excel and Tableau.";
 const SAMPLE_JD = "Required skills: Python, SQL, Excel, AWS and Docker.";
@@ -17,6 +17,10 @@ export function App() {
   const [pdfMeta, setPdfMeta] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<MatchResponse | null>(null);
+  const [objective, setObjective] = useState("Land an early-career software or data role");
+  const [adviceLoading, setAdviceLoading] = useState(false);
+  const [adviceError, setAdviceError] = useState<string | null>(null);
+  const [advice, setAdvice] = useState<CareerAdviceResponse | null>(null);
 
   async function handlePdfUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -72,6 +76,33 @@ export function App() {
     setResumeText(SAMPLE_RESUME);
     setJobDescription(SAMPLE_JD);
     setError(null);
+  }
+
+  async function handleGenerateAdvice() {
+    setAdviceError(null);
+    if (!objective.trim()) {
+      setAdviceError("Please enter a career objective for guidance.");
+      return;
+    }
+    setAdviceLoading(true);
+    try {
+      const response = await generateCareerAdvice({
+        objective: objective.trim(),
+        score: result ? result.score : null,
+        matched_skills: result ? result.matched_skills : [],
+        missing_skills: result ? result.missing_skills : [],
+        candidate_context: result
+          ? `Recognized candidate skills: ${result.candidate_skills.slice(0, 12).join(", ")}`
+          : "",
+      });
+      setAdvice(response);
+    } catch (err) {
+      setAdviceError(
+        err instanceof Error ? err.message : "Unable to generate career advice."
+      );
+    } finally {
+      setAdviceLoading(false);
+    }
   }
 
   return (
@@ -224,6 +255,78 @@ export function App() {
                         </li>
                       ))}
                     </ul>
+                  )}
+                </div>
+
+                <div className="card" style={{ marginTop: "1.25rem", background: "var(--surface-muted)" }}>
+                  <h3>Career Advisor (Gemini + Offline Fallback)</h3>
+                  <label htmlFor="career-objective">Career Objective</label>
+                  <input
+                    id="career-objective"
+                    value={objective}
+                    onChange={(e) => setObjective(e.target.value)}
+                    placeholder="e.g. Become a Data Engineer in 6 months"
+                  />
+                  <div style={{ marginTop: "0.75rem" }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => void handleGenerateAdvice()}
+                      disabled={adviceLoading}
+                    >
+                      {adviceLoading ? "Generating Advice..." : "Generate Career Advice"}
+                    </button>
+                  </div>
+
+                  {adviceError && (
+                    <div role="alert" className="alert alert-error">
+                      {adviceError}
+                    </div>
+                  )}
+
+                  {advice && (
+                    <div style={{ marginTop: "1rem" }}>
+                      <p>
+                        <span className="pill">
+                          {advice.mode === "gemini"
+                            ? `Gemini (${advice.model ?? "live"})`
+                            : "Offline Fallback"}
+                        </span>
+                      </p>
+                      <p><strong>{advice.summary}</strong></p>
+                      <p className="muted" style={{ fontSize: "0.85rem" }}>{advice.disclaimer}</p>
+                      <div className="grid-2">
+                        <div>
+                          <h4>Top Priorities</h4>
+                          <ul>
+                            {advice.priorities.map((p) => (
+                              <li key={p}>{p}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <h4>Recommendations</h4>
+                          <ul>
+                            {advice.recommendations.map((r) => (
+                              <li key={r}>{r}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                      <h4>Roadmap</h4>
+                      <div className="grid-2">
+                        {advice.roadmap.map((step) => (
+                          <div key={step.phase} className="stat-box">
+                            <strong>{step.phase}: {step.focus}</strong>
+                            <ul style={{ margin: "0.35rem 0 0", paddingLeft: "1.1rem" }}>
+                              {step.actions.map((act) => (
+                                <li key={act}>{act}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>

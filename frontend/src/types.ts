@@ -87,3 +87,27 @@ export interface PdfExtractResponse {
   char_count: number;
   extracted_text: string;
 }
+
+export interface RoadmapStep {
+  phase: string;
+  focus: string;
+  actions: string[];
+}
+
+export interface CareerAdvicePayload {
+  objective: string;
+  score: number | null;
+  matched_skills: string[];
+  missing_skills: string[];
+  candidate_context?: string;
+}
+
+export interface CareerAdviceResponse {
+  mode: "gemini" | "offline_fallback";
+  model: string | null;
+  summary: string;
+  recommendations: string[];
+  priorities: string[];
+  roadmap: RoadmapStep[];
+  disclaimer: string;
+}

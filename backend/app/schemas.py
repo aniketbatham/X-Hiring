@@ -140,3 +140,35 @@ class PdfExtractResponse(BaseModel):
     page_count: int
     char_count: int
     extracted_text: str
+
+
+class RoadmapStep(BaseModel):
+    phase: str
+    focus: str
+    actions: list[str]
+
+
+class CareerAdviceRequest(BaseModel):
+    objective: str = Field(..., min_length=1, max_length=600)
+    score: float | None = Field(default=None, ge=0.0, le=100.0)
+    matched_skills: list[str] = Field(default_factory=list, max_length=60)
+    missing_skills: list[str] = Field(default_factory=list, max_length=60)
+    candidate_context: str = Field(default="", max_length=600)
+
+    @field_validator("objective")
+    @classmethod
+    def _clean_objective(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Objective must not be blank.")
+        return cleaned
+
+
+class CareerAdviceResponse(BaseModel):
+    mode: Literal["gemini", "offline_fallback"]
+    model: str | None
+    summary: str
+    recommendations: list[str]
+    priorities: list[str]
+    roadmap: list[RoadmapStep]
+    disclaimer: str

@@ -3,6 +3,8 @@ import type {
   ApplicationItem,
   ApplicationListResponse,
   ApplicationUpdatePayload,
+  CareerAdvicePayload,
+  CareerAdviceResponse,
   HealthResponse,
   MatchRequestPayload,
   MatchResponse,
@@ -83,5 +85,15 @@ export function extractResumePdf(file: File): Promise<PdfExtractResponse> {
   return apiRequest<PdfExtractResponse>("/api/resume/extract", {
     method: "POST",
     body: formData,
+  });
+}
+
+export function generateCareerAdvice(
+  payload: CareerAdvicePayload
+): Promise<CareerAdviceResponse> {
+  return apiRequest<CareerAdviceResponse>("/api/career-advice", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   });
 }

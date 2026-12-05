@@ -29,3 +29,9 @@
 - **Artifacts created/updated:** `backend/requirements.txt`, `backend/app/services/pdf_extractor.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/samples/sample_resume.pdf`, `backend/tests/test_pdf.py`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `14 passed` (synthetic PDF extraction, non-PDF/corrupt/oversized/>20 pages/encrypted/scanned PDF rejections); `npm --prefix frontend test` -> `5 passed`; `npm --prefix frontend run build` -> succeeded.
 - **Next step:** M5 — Gemini career advice (`google-genai` SDK) with bounded timeouts, single transient retry, and deterministic offline fallback.
+
+## M5 — Gemini & Reliable AI Integration
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/requirements.txt`, `backend/.env.example`, `backend/app/config.py`, `backend/app/schemas.py`, `backend/app/services/advisor.py`, `backend/app/main.py`, `backend/tests/test_advisor.py`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `19 passed` (mocked Gemini success, transient retry, no retry on auth/model errors, invalid JSON fallback, `AI_ENABLED=false` offline fallback); `npm --prefix frontend test` -> `6 passed`; `npm --prefix frontend run build` -> succeeded; `git check-ignore backend/.env` confirmed ignored.
+- **Next step:** M6 — Weighted matching and Opportunity Explorer (>= 12 clearly labeled fictional demo jobs, ranking, filters, save to tracker).

@@ -14,12 +14,15 @@ from app.schemas import (
     ApplicationListResponse,
     ApplicationResponse,
     ApplicationUpdate,
+    CareerAdviceRequest,
+    CareerAdviceResponse,
     DeleteResponse,
     HealthResponse,
     MatchRequest,
     MatchResponse,
     PdfExtractResponse,
 )
+from app.services.advisor import generate_career_advice
 from app.services.applications import (
     create_application,
     delete_application,
@@ -114,3 +117,8 @@ async def extract_resume_pdf_endpoint(
         )
     except PdfValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/career-advice", response_model=CareerAdviceResponse)
+def career_advice_endpoint(payload: CareerAdviceRequest) -> CareerAdviceResponse:
+    return generate_career_advice(payload)
