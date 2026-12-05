@@ -549,6 +549,8 @@ describe("HireTrack AI Application", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /run opportunity watcher scan/i }));
     expect(await screen.findByText(/new 80% match/i)).toBeInTheDocument();
+    expect(screen.getByText(/tailored summary/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /view raw markdown/i }));
     expect(screen.getByText(/aniket sharma — tailored resume draft/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /prepare interview/i }));
