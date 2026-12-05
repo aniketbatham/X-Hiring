@@ -68,3 +68,8 @@
   - `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`38 modules transformed`, `267ms`)
   - API smoke script (`AI_ENABLED=false`, temp SQLite DB) -> `health ok`, `match_std 60.0`, `match_weighted 80.0`, `match_insufficient None`, `pdf 1 page / 88 chars`, `13 demo opps`, `eval overall 86.3 -> 97.64`, `eval held_out 84.85 -> 96.43`, `copilot 2 notifications`, `interview-prep 3+ technical questions`.
 - **Not run / Limitations:** Live Gemini API quota call and headless browser E2E not run; all AI paths verified via mocked tests and deterministic offline fallback.
+
+## Startup Autopilot & SaaS UI Upgrade
+- **Status:** Completed
+- **Artifacts updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/copilot.py`, `backend/tests/test_copilot.py`, `frontend/src/types.ts`, `frontend/src/index.css`, `frontend/src/App.tsx`, `frontend/src/components/SmartCopilot.tsx`, `frontend/src/components/InterviewCoach.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `34 passed`; `npm --prefix frontend test` -> `12 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`287ms`).

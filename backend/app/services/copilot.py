@@ -53,9 +53,10 @@ def save_qualification_profile(
             """
             INSERT INTO qualification_profiles (
                 id, full_name, degree, graduation_year, recognized_skills_json,
-                projects_summary, target_roles, preferred_location, min_match_score, updated_at
+                projects_summary, target_roles, preferred_location, min_match_score,
+                automation_mode, updated_at
             )
-            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 full_name = excluded.full_name,
                 degree = excluded.degree,
@@ -65,6 +66,7 @@ def save_qualification_profile(
                 target_roles = excluded.target_roles,
                 preferred_location = excluded.preferred_location,
                 min_match_score = excluded.min_match_score,
+                automation_mode = excluded.automation_mode,
                 updated_at = excluded.updated_at
             """,
             (
@@ -76,6 +78,7 @@ def save_qualification_profile(
                 payload.target_roles.strip(),
                 payload.preferred_location.strip() or "All",
                 float(payload.min_match_score),
+                payload.automation_mode,
                 now,
             ),
         )
@@ -88,6 +91,7 @@ def save_qualification_profile(
         target_roles=payload.target_roles.strip(),
         preferred_location=payload.preferred_location.strip() or "All",
         min_match_score=float(payload.min_match_score),
+        automation_mode=payload.automation_mode,
         updated_at=now,
     )
 
@@ -98,7 +102,8 @@ def get_qualification_profile(db_path: Path | None = None) -> QualificationProfi
         row = conn.execute(
             """
             SELECT full_name, degree, graduation_year, recognized_skills_json,
-                   projects_summary, target_roles, preferred_location, min_match_score, updated_at
+                   projects_summary, target_roles, preferred_location, min_match_score,
+                   automation_mode, updated_at
             FROM qualification_profiles
             WHERE id = 1
             """
@@ -114,6 +119,7 @@ def get_qualification_profile(db_path: Path | None = None) -> QualificationProfi
         target_roles=row["target_roles"],
         preferred_location=row["preferred_location"],
         min_match_score=float(row["min_match_score"]),
+        automation_mode=row["automation_mode"],
         updated_at=row["updated_at"],
     )
 
@@ -220,7 +226,9 @@ def run_copilot_scan(
 
     init_db(db_path)
     new_count = 0
+    auto_applied_count = 0
     now = _utc_now_iso()
+    is_full_autopilot = profile.automation_mode == "full_autopilot"
 
     with get_connection(db_path) as conn:
         existing_rows = conn.execute(
@@ -253,10 +261,34 @@ def run_copilot_scan(
                 matched_skills=match.matched_skills,
                 missing_skills=match.missing_skills,
             )
-            message = (
-                f"New {match.score}% match: {job.role} at {job.company} ({job.location}). "
-                "Tailored resume draft ready — review and click Apply."
-            )
+
+            notif_status = "unread_pending"
+            app_id: int | None = None
+            if is_full_autopilot:
+                notes = (
+                    f"Auto-applied by HireTrack Autopilot ({match.score}% match) with tailored resume. "
+                    f"Interview prep gaps: {', '.join(match.missing_skills) or 'none'}."
+                )
+                cursor = conn.execute(
+                    """
+                    INSERT INTO applications (company, role, status, match_score, notes, created_at, updated_at)
+                    VALUES (?, ?, 'Applied', ?, ?, ?, ?)
+                    """,
+                    (job.company, job.role, float(match.score), notes, now, now),
+                )
+                app_id = int(cursor.lastrowid)
+                notif_status = "applied"
+                auto_applied_count += 1
+                message = (
+                    f"Auto-Applied ({match.score}% match): {job.role} at {job.company} ({job.location}). "
+                    "Tailored resume designed & Interview Coach ready."
+                )
+            else:
+                message = (
+                    f"New {match.score}% match: {job.role} at {job.company} ({job.location}). "
+                    "Tailored resume draft ready — review and click Apply."
+                )
+
             conn.execute(
                 """
                 INSERT INTO copilot_notifications (
@@ -264,7 +296,7 @@ def run_copilot_scan(
                     matched_skills_json, missing_skills_json, tailored_resume_md,
                     message, status, application_id, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'unread_pending', NULL, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job.id,
@@ -275,6 +307,8 @@ def run_copilot_scan(
                     json.dumps(match.missing_skills),
                     tailored_md,
                     message,
+                    notif_status,
+                    app_id,
                     now,
                     now,
                 ),
@@ -285,6 +319,7 @@ def run_copilot_scan(
     unread_count = sum(1 for n in notifications if n.status == "unread_pending")
     return CopilotScanResponse(
         new_notifications=new_count,
+        auto_applied_count=auto_applied_count,
         unread_count=unread_count,
         notifications=notifications,
         mode="offline_fallback",

@@ -8,6 +8,7 @@ import {
   saveCopilotProfile,
 } from "../api";
 import type {
+  AutomationMode,
   CopilotNotificationItem,
   QualificationProfileResponse,
 } from "../types";
@@ -34,18 +35,21 @@ export function SmartCopilot({
     "Python, SQL, FastAPI, Machine Learning, Git, Excel"
   );
   const [projectsSummary, setProjectsSummary] = useState(
-    "Built HireTrack AI career intelligence app with FastAPI, SQLite, and React."
+    "Built HireTrack AI career intelligence platform with FastAPI, SQLite, and React."
   );
   const [targetRoles, setTargetRoles] = useState(
     "AI Engineer Intern, Junior Data Analyst, Backend Intern"
   );
   const [preferredLocation, setPreferredLocation] = useState("All");
   const [minMatchScore, setMinMatchScore] = useState("55");
+  const [automationMode, setAutomationMode] =
+    useState<AutomationMode>("full_autopilot");
 
   const [savedProfile, setSavedProfile] =
     useState<QualificationProfileResponse | null>(null);
   const [notifications, setNotifications] = useState<CopilotNotificationItem[]>([]);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [liveWatcher, setLiveWatcher] = useState(false);
 
   const [simCompany, setSimCompany] = useState("");
   const [simRole, setSimRole] = useState("");
@@ -81,6 +85,7 @@ export function SmartCopilot({
           setTargetRoles(prof.target_roles);
           setPreferredLocation(prof.preferred_location);
           setMinMatchScore(String(prof.min_match_score));
+          setAutomationMode(prof.automation_mode ?? "full_autopilot");
         }
         syncNotifications(notifs);
       } catch {
@@ -92,6 +97,16 @@ export function SmartCopilot({
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!liveWatcher || !savedProfile) return;
+    const timer = window.setInterval(() => {
+      void runCopilotScan({})
+        .then((res) => syncNotifications(res.notifications))
+        .catch(() => {});
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [liveWatcher, savedProfile]);
 
   async function handleSaveProfile(event: FormEvent) {
     event.preventDefault();
@@ -115,10 +130,15 @@ export function SmartCopilot({
         target_roles: targetRoles,
         preferred_location: preferredLocation,
         min_match_score: scoreNum,
+        automation_mode: automationMode,
       });
       setSavedProfile(saved);
       setNotice(
-        `Qualification profile saved (${saved.recognized_skills.length} recognized skills). Now run Opportunity Watcher Scan!`
+        `Qualification profile saved (${saved.recognized_skills.length} recognized skills, mode: ${
+          saved.automation_mode === "full_autopilot"
+            ? "Full Autopilot Auto-Apply"
+            : "Review First"
+        }). Now run Opportunity Watcher Scan!`
       );
     } catch (err) {
       setError(
@@ -153,18 +173,25 @@ export function SmartCopilot({
           : {}
       );
       syncNotifications(res.notifications);
+      if (res.notifications.length > 0 && expandedId === null) {
+        setExpandedId(res.notifications[0].id);
+      }
       if (withSimulatedDrop) {
         setSimCompany("");
         setSimRole("");
         setSimDesc("");
       }
-      setNotice(
-        `Scan complete: ${res.new_notifications} new match notification(s) generated with tailored resume drafts.`
-      );
+      if (res.auto_applied_count > 0) {
+        setNotice(
+          `Autopilot completed: ${res.auto_applied_count} role(s) matched, tailored resumes generated & auto-applied! Interview Coach is ready for each company.`
+        );
+      } else {
+        setNotice(
+          `Scan complete: ${res.new_notifications} new match alert(s) generated with tailored resume drafts.`
+        );
+      }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Copilot scan failed."
-      );
+      setError(err instanceof Error ? err.message : "Copilot scan failed.");
     } finally {
       setBusy(false);
     }
@@ -190,27 +217,53 @@ export function SmartCopilot({
           : `Dismissed ${res.notification.role} at ${res.notification.company}.`
       );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to update notification."
-      );
+      setError(err instanceof Error ? err.message : "Failed to update notification.");
     } finally {
       setBusy(false);
     }
   }
 
+  function handleDownloadResume(item: CopilotNotificationItem) {
+    const blob = new Blob([item.tailored_resume_md], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${item.company.replace(/[^a-z0-9]+/gi, "_")}_tailored_resume.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const appliedCount = notifications.filter((n) => n.status === "applied").length;
+
   return (
     <div>
-      <section className="card" aria-labelledby="copilot-profile-heading">
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
-          <h2 id="copilot-profile-heading" style={{ margin: 0 }}>
-            Qualification Copilot &amp; Auto-Tailor Queue
-          </h2>
-          <span className="pill">Human-in-the-Loop Safe Apply</span>
+      <section className="card autopilot-banner" aria-labelledby="copilot-profile-heading">
+        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
+          <div>
+            <h2 id="copilot-profile-heading" style={{ margin: 0 }}>
+              Startup Career Autopilot
+            </h2>
+            <p className="muted" style={{ margin: "0.3rem 0 0" }}>
+              Enter your qualifications once — our engine automatically finds best-fit roles, tailors a custom ATS resume for each company, auto-applies in our local tracker, and builds your interview confidence plan.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            <span className="pill" style={{ background: "rgba(16,185,129,0.2)", color: "#a7f3d0", borderColor: "transparent" }}>
+              {appliedCount} Auto/Approved Applied
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setLiveWatcher((v) => !v)}
+            >
+              {liveWatcher ? "Background Watcher: ON" : "Background Watcher: OFF"}
+            </button>
+          </div>
         </div>
-        <p className="muted" style={{ marginTop: "0.4rem" }}>
-          Save your qualifications once. Whenever matching opportunities arrive, the backend automatically tailors a truthful resume draft and alerts you here for 1-click Apply.
-        </p>
+      </section>
 
+      <section className="card">
+        <h3>1. Student Qualification &amp; Automation Settings</h3>
         <form onSubmit={(e) => void handleSaveProfile(e)}>
           <div className="grid-2">
             <div>
@@ -238,15 +291,19 @@ export function SmartCopilot({
               />
             </div>
             <div>
-              <label htmlFor="prof-min">Min Match Threshold (%)</label>
-              <input
-                id="prof-min"
-                type="number"
-                min={0}
-                max={100}
-                value={minMatchScore}
-                onChange={(e) => setMinMatchScore(e.target.value)}
-              />
+              <label htmlFor="prof-mode">Automation Mode</label>
+              <select
+                id="prof-mode"
+                value={automationMode}
+                onChange={(e) => setAutomationMode(e.target.value as AutomationMode)}
+              >
+                <option value="full_autopilot">
+                  Full Autopilot (Auto-Find, Auto-Tailor &amp; Auto-Apply)
+                </option>
+                <option value="review_first">
+                  Review First (Generate Tailored Draft &amp; Wait for Approval)
+                </option>
+              </select>
             </div>
           </div>
 
@@ -280,19 +337,32 @@ export function SmartCopilot({
                 onChange={(e) => setTargetRoles(e.target.value)}
               />
             </div>
-            <div>
-              <label htmlFor="prof-loc">Preferred Location</label>
-              <select
-                id="prof-loc"
-                value={preferredLocation}
-                onChange={(e) => setPreferredLocation(e.target.value)}
-              >
-                <option value="All">All Locations</option>
-                <option value="Remote">Remote</option>
-                <option value="Bengaluru">Bengaluru</option>
-                <option value="Hyderabad">Hyderabad</option>
-                <option value="Austin">Austin</option>
-              </select>
+            <div className="grid-2">
+              <div>
+                <label htmlFor="prof-loc">Preferred Location</label>
+                <select
+                  id="prof-loc"
+                  value={preferredLocation}
+                  onChange={(e) => setPreferredLocation(e.target.value)}
+                >
+                  <option value="All">All Locations</option>
+                  <option value="Remote">Remote</option>
+                  <option value="Bengaluru">Bengaluru</option>
+                  <option value="Hyderabad">Hyderabad</option>
+                  <option value="Austin">Austin</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="prof-min">Min Match (%)</label>
+                <input
+                  id="prof-min"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={minMatchScore}
+                  onChange={(e) => setMinMatchScore(e.target.value)}
+                />
+              </div>
             </div>
           </div>
 
@@ -323,13 +393,11 @@ export function SmartCopilot({
             {error}
           </div>
         )}
-        {notice && (
-          <div className="alert alert-success">{notice}</div>
-        )}
+        {notice && <div className="alert alert-success">{notice}</div>}
       </section>
 
       <section className="card" aria-labelledby="sim-drop-heading">
-        <h3 id="sim-drop-heading">Simulate New Opportunity Drop (Live Demo Trigger)</h3>
+        <h3 id="sim-drop-heading">2. Simulate New Opportunity Drop (Instant Auto-Apply Demo)</h3>
         <div className="grid-2">
           <div>
             <label htmlFor="sim-company">New Company</label>
@@ -373,47 +441,49 @@ export function SmartCopilot({
 
       <section className="card" aria-labelledby="notif-inbox-heading">
         <h3 id="notif-inbox-heading">
-          Opportunity Alerts &amp; Auto-Designed Resumes ({notifications.length})
+          3. Opportunity Alerts &amp; Auto-Designed Professional Resumes ({notifications.length})
         </h3>
         {notifications.length === 0 ? (
           <p className="muted">
             No alerts yet. Save your Qualification Profile and click Run Opportunity Watcher Scan.
           </p>
         ) : (
-          <div style={{ display: "grid", gap: "0.9rem" }}>
+          <div style={{ display: "grid", gap: "0.95rem" }}>
             {notifications.map((item) => (
               <article
                 key={item.id}
                 style={{
                   border: "1px solid var(--border)",
-                  borderRadius: "10px",
+                  borderRadius: "12px",
                   padding: "1rem",
                   background: "var(--surface-muted)",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem" }}>
                   <div>
-                    <strong>
+                    <strong style={{ fontSize: "1.02rem" }}>
                       {item.role} — {item.company}
                     </strong>
                     <p className="muted" style={{ margin: "0.2rem 0", fontSize: "0.88rem" }}>
                       {item.message}
                     </p>
                   </div>
-                  <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                  <div style={{ display: "flex", gap: "0.45rem", alignItems: "center" }}>
                     <span className="pill pill-matched">{item.match_score}% Match</span>
-                    <span className="pill">{item.status}</span>
+                    <span className={`pill ${item.status === "applied" ? "pill-matched" : "pill-accent"}`}>
+                      {item.status === "applied" ? "Applied" : item.status}
+                    </span>
                   </div>
                 </div>
 
-                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.8rem" }}>
                   <button
                     type="button"
                     className="btn"
                     disabled={busy || item.status !== "unread_pending"}
                     onClick={() => void handleDecision(item.id, "apply")}
                   >
-                    {item.status === "applied" ? "Applied" : "Approve & Apply"}
+                    {item.status === "applied" ? "Applied in Tracker" : "Approve & Apply"}
                   </button>
                   <button
                     type="button"
@@ -427,6 +497,13 @@ export function SmartCopilot({
                   <button
                     type="button"
                     className="btn btn-secondary"
+                    onClick={() => handleDownloadResume(item)}
+                  >
+                    Download Resume (.md)
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
                     onClick={() =>
                       onStartInterviewPrep({
                         company: item.company,
@@ -452,7 +529,46 @@ export function SmartCopilot({
                 </div>
 
                 {expandedId === item.id && (
-                  <pre className="code-preview">{item.tailored_resume_md}</pre>
+                  <div className="resume-sheet" aria-label={`Tailored resume for ${item.company}`}>
+                    <div className="resume-sheet-header">
+                      <div>
+                        <strong style={{ fontSize: "1.1rem" }}>{fullName}</strong>
+                        <div style={{ color: "#475569", fontSize: "0.84rem" }}>
+                          {degree} (Class of {graduationYear}) · Tailored for {item.role} @ {item.company}
+                        </div>
+                      </div>
+                      <span className="pill pill-matched">{item.match_score}% Skill Fit</span>
+                    </div>
+
+                    <h4>Tailored Summary</h4>
+                    <p style={{ margin: "0.25rem 0" }}>
+                      {degree} candidate aligned to {item.role} at {item.company}, bringing verified hands-on experience in{" "}
+                      {item.matched_skills.join(", ") || "core technical skills"}.
+                    </p>
+
+                    <h4>Role-Matched Skills</h4>
+                    <ul className="pill-list">
+                      {item.matched_skills.map((s) => (
+                        <li key={s} className="pill pill-matched">{s}</li>
+                      ))}
+                    </ul>
+
+                    <h4>Selected Project Evidence</h4>
+                    <p style={{ margin: "0.25rem 0" }}>{projectsSummary}</p>
+
+                    {item.missing_skills.length > 0 && (
+                      <>
+                        <h4>Honest Upskilling Focus</h4>
+                        <p style={{ margin: "0.25rem 0", color: "#475569" }}>
+                          Currently building practical projects in: {item.missing_skills.join(", ")}.
+                        </p>
+                      </>
+                    )}
+
+                    <pre className="code-preview" style={{ marginTop: "0.85rem" }}>
+                      {item.tailored_resume_md}
+                    </pre>
+                  </div>
                 )}
               </article>
             ))}

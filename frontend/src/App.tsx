@@ -26,6 +26,41 @@ type TabKey =
   | "lab"
   | "tracker";
 
+const TAB_META: Record<TabKey, { title: string; subtitle: string }> = {
+  overview: {
+    title: "Overview Dashboard",
+    subtitle: "Live career metrics, Autopilot activity, and benchmark health",
+  },
+  analyzer: {
+    title: "Resume Analyzer",
+    subtitle: "Deterministic standard & weighted skill coverage + PDF parsing",
+  },
+  copilot: {
+    title: "Smart Copilot",
+    subtitle: "Automated opportunity matching, tailored resume design & auto-apply",
+  },
+  coach: {
+    title: "Interview Coach",
+    subtitle: "Company-specific technical drills, knowledge boosters & confidence tips",
+  },
+  explorer: {
+    title: "Opportunity Explorer",
+    subtitle: "Rank 13 fictional demo opportunities with filters & skill weights",
+  },
+  mission: {
+    title: "Mission Control",
+    subtitle: "Bounded 5-role agent workflow with explicit human approval",
+  },
+  lab: {
+    title: "Intelligence Lab",
+    subtitle: "28-case evaluation comparing keyword baseline vs context-aware rules",
+  },
+  tracker: {
+    title: "Application Tracker",
+    subtitle: "Persistent SQLite pipeline & stage analytics",
+  },
+};
+
 function parseWeightInput(raw: string): Record<string, number> {
   const weights: Record<string, number> = {};
   for (const part of raw.split(",")) {
@@ -164,22 +199,21 @@ export function App() {
     }
   }
 
+  const currentMeta = TAB_META[activeTab];
+  const scorePct = result?.score ?? 0;
+  const ringRadius = 40;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - scorePct / 100);
+
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-row">
-          <div className="brand">
+    <div className="saas-layout">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <div className="brand-mark" aria-hidden="true">HT</div>
+          <div>
             <h1>HireTrack AI</h1>
-            <p>Local-first career intelligence for students &amp; early-career talent</p>
+            <p>Career Autopilot Studio</p>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-label="Toggle color theme"
-            onClick={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
-          >
-            {theme === "light" ? "Dark Mode" : "Light Mode"}
-          </button>
         </div>
 
         <nav className="nav-tabs" aria-label="Primary navigation">
@@ -189,7 +223,7 @@ export function App() {
             aria-current={activeTab === "overview" ? "page" : undefined}
             onClick={() => setActiveTab("overview")}
           >
-            Overview
+            <span className="nav-tab-label">Overview</span>
           </button>
           <button
             type="button"
@@ -197,7 +231,7 @@ export function App() {
             aria-current={activeTab === "analyzer" ? "page" : undefined}
             onClick={() => setActiveTab("analyzer")}
           >
-            Resume Analyzer
+            <span className="nav-tab-label">Resume Analyzer</span>
           </button>
           <button
             type="button"
@@ -205,7 +239,7 @@ export function App() {
             aria-current={activeTab === "copilot" ? "page" : undefined}
             onClick={() => setActiveTab("copilot")}
           >
-            Smart Copilot
+            <span className="nav-tab-label">Smart Copilot</span>
             {unreadAlerts > 0 && <span className="badge-count">{unreadAlerts}</span>}
           </button>
           <button
@@ -214,7 +248,7 @@ export function App() {
             aria-current={activeTab === "coach" ? "page" : undefined}
             onClick={() => setActiveTab("coach")}
           >
-            Interview Coach
+            <span className="nav-tab-label">Interview Coach</span>
           </button>
           <button
             type="button"
@@ -222,7 +256,7 @@ export function App() {
             aria-current={activeTab === "explorer" ? "page" : undefined}
             onClick={() => setActiveTab("explorer")}
           >
-            Opportunity Explorer
+            <span className="nav-tab-label">Opportunity Explorer</span>
           </button>
           <button
             type="button"
@@ -230,7 +264,7 @@ export function App() {
             aria-current={activeTab === "mission" ? "page" : undefined}
             onClick={() => setActiveTab("mission")}
           >
-            Mission Control
+            <span className="nav-tab-label">Mission Control</span>
           </button>
           <button
             type="button"
@@ -238,7 +272,7 @@ export function App() {
             aria-current={activeTab === "lab" ? "page" : undefined}
             onClick={() => setActiveTab("lab")}
           >
-            Intelligence Lab
+            <span className="nav-tab-label">Intelligence Lab</span>
           </button>
           <button
             type="button"
@@ -246,270 +280,326 @@ export function App() {
             aria-current={activeTab === "tracker" ? "page" : undefined}
             onClick={() => setActiveTab("tracker")}
           >
-            Application Tracker
+            <span className="nav-tab-label">Application Tracker</span>
           </button>
         </nav>
-      </header>
 
-      <main>
-        {activeTab === "overview" && (
-          <OverviewDashboard
-            onNavigate={(tab) => setActiveTab(tab)}
-            onUnreadCountChange={setUnreadAlerts}
-          />
-        )}
+        <div className="sidebar-footer">
+          <span style={{ fontSize: "0.76rem", color: "#94a3b8" }}>
+            Local-first deterministic scoring + SQLite persistence
+          </span>
+        </div>
+      </aside>
 
-        {activeTab === "analyzer" && (
-          <section className="card" aria-labelledby="analyzer-heading">
-            <h2 id="analyzer-heading">Resume Analyzer</h2>
-            <form onSubmit={(e) => void handleAnalyze(e)}>
-              <div className="grid-2">
-                <div>
-                  <label htmlFor="resume-pdf">Upload Resume PDF (optional, &lt;= 5 MB, &lt;= 20 pages)</label>
-                  <input
-                    id="resume-pdf"
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    onChange={(e) => void handlePdfUpload(e)}
-                    disabled={pdfLoading}
-                  />
-                  {pdfMeta && (
-                    <p className="muted" style={{ fontSize: "0.85rem", marginTop: "0.35rem" }}>
-                      {pdfMeta}
-                    </p>
-                  )}
-                  <label htmlFor="resume-text" style={{ marginTop: "0.75rem" }}>
-                    Resume Text
-                  </label>
-                  <textarea
-                    id="resume-text"
-                    rows={7}
-                    value={resumeText}
-                    onChange={(e) => setResumeText(e.target.value)}
-                    placeholder="Paste your resume skills and experience or upload a text PDF..."
-                  />
-                </div>
-                <div>
-                  <label htmlFor="job-description">Job Description</label>
-                  <textarea
-                    id="job-description"
-                    rows={7}
-                    value={jobDescription}
-                    onChange={(e) => setJobDescription(e.target.value)}
-                    placeholder="Paste target role requirements..."
-                  />
-                  <div className="grid-2" style={{ marginTop: "0.75rem" }}>
-                    <div>
-                      <label htmlFor="scoring-mode">Matching Mode</label>
-                      <select
-                        id="scoring-mode"
-                        value={scoringMode}
-                        onChange={(e) =>
-                          setScoringMode(e.target.value as "standard" | "weighted")
-                        }
-                      >
-                        <option value="standard">Standard Coverage</option>
-                        <option value="weighted">Weighted Coverage</option>
-                      </select>
-                    </div>
-                    {scoringMode === "weighted" && (
-                      <div>
-                        <label htmlFor="skill-weights">Skill Weights (skill:weight)</label>
-                        <input
-                          id="skill-weights"
-                          value={weightsText}
-                          onChange={(e) => setWeightsText(e.target.value)}
-                          placeholder="python:5, sql:3, excel:2"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+      <div className="app-shell">
+        <header className="topbar">
+          <div className="topbar-title">
+            <h2>{currentMeta.title}</h2>
+            <p>{currentMeta.subtitle}</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-label="Toggle color theme"
+            onClick={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+          >
+            {theme === "light" ? "Dark Mode" : "Light Mode"}
+          </button>
+        </header>
 
-              <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem", flexWrap: "wrap" }}>
-                <button type="submit" className="btn" disabled={loading}>
-                  {loading ? "Analyzing..." : "Analyze"}
-                </button>
-                <button type="button" className="btn btn-secondary" onClick={handleLoadSample}>
-                  Load Sample
-                </button>
-              </div>
-            </form>
+        <main>
+          {activeTab === "overview" && (
+            <OverviewDashboard
+              onNavigate={(tab) => setActiveTab(tab)}
+              onUnreadCountChange={setUnreadAlerts}
+            />
+          )}
 
-            {error && (
-              <div role="alert" className="alert alert-error">
-                {error}
-              </div>
-            )}
-
-            {!result && !error && !loading && (
-              <p className="muted" style={{ marginTop: "1rem" }}>
-                Enter your resume text and a job description, then click Analyze to compute deterministic skill coverage.
-              </p>
-            )}
-
-            {result && (
-              <div style={{ marginTop: "1.25rem" }} aria-live="polite">
-                {result.status === "insufficient_information" ? (
-                  <div className="alert alert-warn">
-                    <strong>Insufficient Information:</strong> {result.explanation}
-                  </div>
-                ) : (
+          {activeTab === "analyzer" && (
+            <section className="card" aria-labelledby="analyzer-heading">
+              <h2 id="analyzer-heading" style={{ marginTop: 0 }}>Resume Analyzer</h2>
+              <form onSubmit={(e) => void handleAnalyze(e)}>
+                <div className="grid-2">
                   <div>
-                    <div className="score-display">{result.score}%</div>
-                    <p className="muted">{result.explanation}</p>
-                  </div>
-                )}
-
-                <div className="grid-2" style={{ marginTop: "1rem" }}>
-                  <div>
-                    <h3>Matched Skills ({result.matched_skills.length})</h3>
-                    {result.matched_skills.length === 0 ? (
-                      <p className="muted">None</p>
-                    ) : (
-                      <ul className="pill-list">
-                        {result.matched_skills.map((skill) => (
-                          <li key={skill} className="pill pill-matched">
-                            {skill}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <div>
-                    <h3>Missing Required Skills ({result.missing_skills.length})</h3>
-                    {result.missing_skills.length === 0 ? (
-                      <p className="muted">None</p>
-                    ) : (
-                      <ul className="pill-list">
-                        {result.missing_skills.map((skill) => (
-                          <li key={skill} className="pill pill-missing">
-                            {skill}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-
-                {result.contributions.length > 0 && (
-                  <div style={{ marginTop: "1rem" }}>
-                    <h3>Contribution Breakdown ({result.mode})</h3>
-                    <ul className="pill-list">
-                      {result.contributions.map((c) => (
-                        <li
-                          key={c.skill}
-                          className={`pill ${c.matched ? "pill-matched" : "pill-missing"}`}
-                        >
-                          {c.skill}: w={c.weight} ({c.matched ? `+${c.contribution}%` : "0%"})
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                <div className="card" style={{ marginTop: "1.25rem", background: "var(--surface-muted)" }}>
-                  <h3>Career Advisor (Gemini + Offline Fallback)</h3>
-                  <label htmlFor="career-objective">Career Objective</label>
-                  <input
-                    id="career-objective"
-                    value={objective}
-                    onChange={(e) => setObjective(e.target.value)}
-                    placeholder="e.g. Become a Data Engineer in 6 months"
-                  />
-                  <div style={{ marginTop: "0.75rem" }}>
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => void handleGenerateAdvice()}
-                      disabled={adviceLoading}
-                    >
-                      {adviceLoading ? "Generating Advice..." : "Generate Career Advice"}
-                    </button>
-                  </div>
-
-                  {adviceError && (
-                    <div role="alert" className="alert alert-error">
-                      {adviceError}
-                    </div>
-                  )}
-
-                  {advice && (
-                    <div style={{ marginTop: "1rem" }}>
-                      <p>
-                        <span className="pill">
-                          {advice.mode === "gemini"
-                            ? `Gemini (${advice.model ?? "live"})`
-                            : "Offline Fallback"}
-                        </span>
+                    <label htmlFor="resume-pdf">Upload Resume PDF (optional, &lt;= 5 MB, &lt;= 20 pages)</label>
+                    <input
+                      id="resume-pdf"
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      onChange={(e) => void handlePdfUpload(e)}
+                      disabled={pdfLoading}
+                    />
+                    {pdfMeta && (
+                      <p className="muted" style={{ fontSize: "0.85rem", marginTop: "0.35rem" }}>
+                        {pdfMeta}
                       </p>
-                      <p><strong>{advice.summary}</strong></p>
-                      <p className="muted" style={{ fontSize: "0.85rem" }}>{advice.disclaimer}</p>
-                      <div className="grid-2">
+                    )}
+                    <label htmlFor="resume-text" style={{ marginTop: "0.75rem" }}>
+                      Resume Text
+                    </label>
+                    <textarea
+                      id="resume-text"
+                      rows={7}
+                      value={resumeText}
+                      onChange={(e) => setResumeText(e.target.value)}
+                      placeholder="Paste your resume skills and experience or upload a text PDF..."
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="job-description">Job Description</label>
+                    <textarea
+                      id="job-description"
+                      rows={7}
+                      value={jobDescription}
+                      onChange={(e) => setJobDescription(e.target.value)}
+                      placeholder="Paste target role requirements..."
+                    />
+                    <div className="grid-2" style={{ marginTop: "0.75rem" }}>
+                      <div>
+                        <label htmlFor="scoring-mode">Matching Mode</label>
+                        <select
+                          id="scoring-mode"
+                          value={scoringMode}
+                          onChange={(e) =>
+                            setScoringMode(e.target.value as "standard" | "weighted")
+                          }
+                        >
+                          <option value="standard">Standard Coverage</option>
+                          <option value="weighted">Weighted Coverage</option>
+                        </select>
+                      </div>
+                      {scoringMode === "weighted" && (
                         <div>
-                          <h4>Top Priorities</h4>
-                          <ul>
-                            {advice.priorities.map((p) => (
-                              <li key={p}>{p}</li>
-                            ))}
-                          </ul>
+                          <label htmlFor="skill-weights">Skill Weights (skill:weight)</label>
+                          <input
+                            id="skill-weights"
+                            value={weightsText}
+                            onChange={(e) => setWeightsText(e.target.value)}
+                            placeholder="python:5, sql:3, excel:2"
+                          />
                         </div>
-                        <div>
-                          <h4>Recommendations</h4>
-                          <ul>
-                            {advice.recommendations.map((r) => (
-                              <li key={r}>{r}</li>
-                            ))}
-                          </ul>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem", flexWrap: "wrap" }}>
+                  <button type="submit" className="btn" disabled={loading}>
+                    {loading ? "Analyzing..." : "Analyze"}
+                  </button>
+                  <button type="button" className="btn btn-secondary" onClick={handleLoadSample}>
+                    Load Sample
+                  </button>
+                </div>
+              </form>
+
+              {error && (
+                <div role="alert" className="alert alert-error">
+                  {error}
+                </div>
+              )}
+
+              {!result && !error && !loading && (
+                <p className="muted" style={{ marginTop: "1rem" }}>
+                  Enter your resume text and a job description, then click Analyze to compute deterministic skill coverage.
+                </p>
+              )}
+
+              {result && (
+                <div style={{ marginTop: "1.25rem" }} aria-live="polite">
+                  {result.status === "insufficient_information" ? (
+                    <div className="alert alert-warn">
+                      <strong>Insufficient Information:</strong> {result.explanation}
+                    </div>
+                  ) : (
+                    <div className="score-row">
+                      <div className="score-ring" aria-hidden="true">
+                        <svg width="96" height="96" viewBox="0 0 96 96">
+                          <circle
+                            cx="48"
+                            cy="48"
+                            r={ringRadius}
+                            fill="none"
+                            stroke="var(--border)"
+                            strokeWidth="8"
+                          />
+                          <circle
+                            cx="48"
+                            cy="48"
+                            r={ringRadius}
+                            fill="none"
+                            stroke="var(--primary)"
+                            strokeWidth="8"
+                            strokeLinecap="round"
+                            strokeDasharray={ringCircumference}
+                            strokeDashoffset={ringOffset}
+                            transform="rotate(-90 48 48)"
+                          />
+                        </svg>
+                        <div className="score-display" style={{ position: "absolute" }}>
+                          {result.score}%
                         </div>
                       </div>
-                      <h4>Roadmap</h4>
-                      <div className="grid-2">
-                        {advice.roadmap.map((step) => (
-                          <div key={step.phase} className="stat-box">
-                            <strong>{step.phase}: {step.focus}</strong>
-                            <ul style={{ margin: "0.35rem 0 0", paddingLeft: "1.1rem" }}>
-                              {step.actions.map((act) => (
-                                <li key={act}>{act}</li>
+                      <div>
+                        <div className="score-display" style={{ fontSize: "1.75rem" }}>
+                          {result.score}%
+                        </div>
+                        <p className="muted" style={{ margin: "0.2rem 0 0" }}>
+                          {result.explanation}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid-2" style={{ marginTop: "1rem" }}>
+                    <div>
+                      <h3>Matched Skills ({result.matched_skills.length})</h3>
+                      {result.matched_skills.length === 0 ? (
+                        <p className="muted">None</p>
+                      ) : (
+                        <ul className="pill-list">
+                          {result.matched_skills.map((skill) => (
+                            <li key={skill} className="pill pill-matched">
+                              {skill}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div>
+                      <h3>Missing Required Skills ({result.missing_skills.length})</h3>
+                      {result.missing_skills.length === 0 ? (
+                        <p className="muted">None</p>
+                      ) : (
+                        <ul className="pill-list">
+                          {result.missing_skills.map((skill) => (
+                            <li key={skill} className="pill pill-missing">
+                              {skill}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+
+                  {result.contributions.length > 0 && (
+                    <div style={{ marginTop: "1rem" }}>
+                      <h3>Contribution Breakdown ({result.mode})</h3>
+                      <ul className="pill-list">
+                        {result.contributions.map((c) => (
+                          <li
+                            key={c.skill}
+                            className={`pill ${c.matched ? "pill-matched" : "pill-missing"}`}
+                          >
+                            {c.skill}: w={c.weight} ({c.matched ? `+${c.contribution}%` : "0%"})
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="card" style={{ marginTop: "1.25rem", background: "var(--surface-muted)" }}>
+                    <h3>Career Advisor (Gemini + Offline Fallback)</h3>
+                    <label htmlFor="career-objective">Career Objective</label>
+                    <input
+                      id="career-objective"
+                      value={objective}
+                      onChange={(e) => setObjective(e.target.value)}
+                      placeholder="e.g. Become a Data Engineer in 6 months"
+                    />
+                    <div style={{ marginTop: "0.75rem" }}>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => void handleGenerateAdvice()}
+                        disabled={adviceLoading}
+                      >
+                        {adviceLoading ? "Generating Advice..." : "Generate Career Advice"}
+                      </button>
+                    </div>
+
+                    {adviceError && (
+                      <div role="alert" className="alert alert-error">
+                        {adviceError}
+                      </div>
+                    )}
+
+                    {advice && (
+                      <div style={{ marginTop: "1rem" }}>
+                        <p>
+                          <span className="pill">
+                            {advice.mode === "gemini"
+                              ? `Gemini (${advice.model ?? "live"})`
+                              : "Offline Fallback"}
+                          </span>
+                        </p>
+                        <p><strong>{advice.summary}</strong></p>
+                        <p className="muted" style={{ fontSize: "0.85rem" }}>{advice.disclaimer}</p>
+                        <div className="grid-2">
+                          <div>
+                            <h4>Top Priorities</h4>
+                            <ul>
+                              {advice.priorities.map((p) => (
+                                <li key={p}>{p}</li>
                               ))}
                             </ul>
                           </div>
-                        ))}
+                          <div>
+                            <h4>Recommendations</h4>
+                            <ul>
+                              {advice.recommendations.map((r) => (
+                                <li key={r}>{r}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                        <h4>Roadmap</h4>
+                        <div className="grid-2">
+                          {advice.roadmap.map((step) => (
+                            <div key={step.phase} className="stat-box">
+                              <strong>{step.phase}: {step.focus}</strong>
+                              <ul style={{ margin: "0.35rem 0 0", paddingLeft: "1.1rem" }}>
+                                {step.actions.map((act) => (
+                                  <li key={act}>{act}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          </section>
-        )}
+              )}
+            </section>
+          )}
 
-        {activeTab === "copilot" && (
-          <SmartCopilot
-            onUnreadCountChange={setUnreadAlerts}
-            onStartInterviewPrep={(seed) => {
-              setInterviewSeed(seed);
-              setActiveTab("coach");
-            }}
-          />
-        )}
+          {activeTab === "copilot" && (
+            <SmartCopilot
+              onUnreadCountChange={setUnreadAlerts}
+              onStartInterviewPrep={(seed) => {
+                setInterviewSeed(seed);
+                setActiveTab("coach");
+              }}
+            />
+          )}
 
-        {activeTab === "coach" && <InterviewCoach seed={interviewSeed} />}
+          {activeTab === "coach" && <InterviewCoach seed={interviewSeed} />}
 
-        {activeTab === "explorer" && (
-          <OpportunityExplorer initialResumeText={resumeText} />
-        )}
+          {activeTab === "explorer" && (
+            <OpportunityExplorer initialResumeText={resumeText} />
+          )}
 
-        {activeTab === "mission" && (
-          <MissionControl initialProfileText={resumeText} />
-        )}
+          {activeTab === "mission" && (
+            <MissionControl initialProfileText={resumeText} />
+          )}
 
-        {activeTab === "lab" && <IntelligenceLab />}
+          {activeTab === "lab" && <IntelligenceLab />}
 
-        {activeTab === "tracker" && <ApplicationTracker />}
-      </main>
+          {activeTab === "tracker" && <ApplicationTracker />}
+        </main>
+      </div>
     </div>
   );
 }
