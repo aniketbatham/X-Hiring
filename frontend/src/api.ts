@@ -8,6 +8,9 @@ import type {
   HealthResponse,
   MatchRequestPayload,
   MatchResponse,
+  OpportunityItem,
+  OpportunityRankPayload,
+  OpportunityRankResponse,
   PdfExtractResponse,
 } from "./types";
 
@@ -92,6 +95,20 @@ export function generateCareerAdvice(
   payload: CareerAdvicePayload
 ): Promise<CareerAdviceResponse> {
   return apiRequest<CareerAdviceResponse>("/api/career-advice", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchOpportunities(): Promise<OpportunityItem[]> {
+  return apiRequest<OpportunityItem[]>("/api/opportunities");
+}
+
+export function rankOpportunities(
+  payload: OpportunityRankPayload
+): Promise<OpportunityRankResponse> {
+  return apiRequest<OpportunityRankResponse>("/api/opportunities/rank", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

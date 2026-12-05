@@ -172,3 +172,59 @@ class CareerAdviceResponse(BaseModel):
     priorities: list[str]
     roadmap: list[RoadmapStep]
     disclaimer: str
+
+
+class OpportunityItem(BaseModel):
+    id: str
+    is_demo: Literal[True] = True
+    company: str
+    role: str
+    requirements: list[str]
+    weights: dict[str, float]
+    experience_level: str
+    location: str
+    description: str
+
+
+class OpportunityRankRequest(BaseModel):
+    resume_text: str = Field(..., min_length=1, max_length=30000)
+    mode: Literal["standard", "weighted"] = "weighted"
+    custom_weights: dict[str, float] | None = None
+    location: str | None = None
+    experience_level: str | None = None
+    search: str | None = None
+    min_score: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    @field_validator("resume_text")
+    @classmethod
+    def _clean_resume(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Resume text must not be blank.")
+        return stripped
+
+    @field_validator("custom_weights")
+    @classmethod
+    def _valid_custom_weights(cls, value: dict[str, float] | None) -> dict[str, float] | None:
+        if value is None:
+            return None
+        cleaned: dict[str, float] = {}
+        for key, weight in value.items():
+            norm_key = key.strip().lower()
+            if not norm_key:
+                raise ValueError("Weight skill key must not be blank.")
+            if not math.isfinite(weight) or weight <= 0:
+                raise ValueError(f"Weight for '{key}' must be a positive finite number.")
+            cleaned[norm_key] = float(weight)
+        return cleaned
+
+
+class RankedOpportunity(BaseModel):
+    opportunity: OpportunityItem
+    match: MatchResponse
+
+
+class OpportunityRankResponse(BaseModel):
+    mode: Literal["standard", "weighted"]
+    total: int
+    items: list[RankedOpportunity]

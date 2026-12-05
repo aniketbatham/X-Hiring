@@ -228,4 +228,70 @@ describe("Resume Analyzer (M2)", () => {
     expect(await screen.findByText(/offline fallback/i)).toBeInTheDocument();
     expect(screen.getByText("60%")).toBeInTheDocument();
   });
+
+  it("ranks fictional demo opportunities and saves one to tracker", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            mode: "weighted",
+            total: 1,
+            items: [
+              {
+                opportunity: {
+                  id: "demo-01",
+                  is_demo: true,
+                  company: "PulseGrid Analytics (Demo)",
+                  role: "Junior Data Analyst",
+                  requirements: ["python", "sql", "excel"],
+                  weights: { python: 5, sql: 3, excel: 2 },
+                  experience_level: "Entry Level",
+                  location: "Remote",
+                  description: "Build KPI dashboards.",
+                },
+                match: {
+                  score: 80,
+                  status: "matched",
+                  mode: "weighted",
+                  matched_skills: ["python", "sql"],
+                  missing_skills: ["excel"],
+                  required_skills: ["python", "sql", "excel"],
+                  candidate_skills: ["python", "sql"],
+                  contributions: [
+                    { skill: "python", matched: true, weight: 5, contribution: 50 },
+                    { skill: "sql", matched: true, weight: 3, contribution: 30 },
+                    { skill: "excel", matched: false, weight: 2, contribution: 0 },
+                  ],
+                  explanation: "Weighted coverage: 80.0%.",
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 10,
+            company: "PulseGrid Analytics (Demo)",
+            role: "Junior Data Analyst",
+            status: "Saved",
+            match_score: 80,
+            notes: "Demo job",
+            created_at: "2026-12-05T10:00:00Z",
+            updated_at: "2026-12-05T10:00:00Z",
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /opportunity explorer/i }));
+    fireEvent.click(screen.getByRole("button", { name: /rank demo opportunities/i }));
+
+    expect(await screen.findByText("80%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /save to tracker/i }));
+    expect(await screen.findByText(/saved to tracker/i)).toBeInTheDocument();
+  });
 });

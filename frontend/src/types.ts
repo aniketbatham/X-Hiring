@@ -111,3 +111,35 @@ export interface CareerAdviceResponse {
   roadmap: RoadmapStep[];
   disclaimer: string;
 }
+
+export interface OpportunityItem {
+  id: string;
+  is_demo: true;
+  company: string;
+  role: string;
+  requirements: string[];
+  weights: Record<string, number>;
+  experience_level: string;
+  location: string;
+  description: string;
+}
+
+export interface OpportunityRankPayload {
+  resume_text: string;
+  mode: "standard" | "weighted";
+  location?: string;
+  experience_level?: string;
+  search?: string;
+  min_score?: number;
+}
+
+export interface RankedOpportunity {
+  opportunity: OpportunityItem;
+  match: MatchResponse;
+}
+
+export interface OpportunityRankResponse {
+  mode: "standard" | "weighted";
+  total: number;
+  items: RankedOpportunity[];
+}

@@ -1,17 +1,40 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { analyzeMatch, extractResumePdf, generateCareerAdvice } from "./api";
 import { ApplicationTracker } from "./components/ApplicationTracker";
+import { OpportunityExplorer } from "./components/OpportunityExplorer";
 import type { CareerAdviceResponse, MatchResponse } from "./types";
 
 const SAMPLE_RESUME = "Experienced with Python, SQL, Excel and Tableau.";
 const SAMPLE_JD = "Required skills: Python, SQL, Excel, AWS and Docker.";
 
-type TabKey = "analyzer" | "tracker";
+type TabKey = "analyzer" | "explorer" | "tracker";
+
+function parseWeightInput(raw: string): Record<string, number> {
+  const weights: Record<string, number> = {};
+  for (const part of raw.split(",")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const [skillPart, numPart] = trimmed.split(":");
+    if (!skillPart || !numPart) {
+      throw new Error(
+        `Invalid weight entry '${trimmed}'. Use format like python:5, sql:3.`
+      );
+    }
+    const weight = Number(numPart.trim());
+    if (!Number.isFinite(weight) || weight <= 0) {
+      throw new Error(`Weight for '${skillPart.trim()}' must be a positive number.`);
+    }
+    weights[skillPart.trim().toLowerCase()] = weight;
+  }
+  return weights;
+}
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>("analyzer");
   const [resumeText, setResumeText] = useState("");
   const [jobDescription, setJobDescription] = useState("");
+  const [scoringMode, setScoringMode] = useState<"standard" | "weighted">("standard");
+  const [weightsText, setWeightsText] = useState("python:5, sql:3, excel:2");
   const [loading, setLoading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfMeta, setPdfMeta] = useState<string | null>(null);
@@ -53,11 +76,22 @@ export function App() {
       return;
     }
 
+    let parsedWeights: Record<string, number> | undefined;
+    if (scoringMode === "weighted") {
+      try {
+        parsedWeights = parseWeightInput(weightsText);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Invalid weights format.");
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       const response = await analyzeMatch({
         resume_text: resumeText,
         job_description: jobDescription,
+        weights: parsedWeights,
       });
       setResult(response);
     } catch (err) {
@@ -125,6 +159,14 @@ export function App() {
           <button
             type="button"
             className="nav-tab"
+            aria-current={activeTab === "explorer" ? "page" : undefined}
+            onClick={() => setActiveTab("explorer")}
+          >
+            Opportunity Explorer
+          </button>
+          <button
+            type="button"
+            className="nav-tab"
             aria-current={activeTab === "tracker" ? "page" : undefined}
             onClick={() => setActiveTab("tracker")}
           >
@@ -134,10 +176,10 @@ export function App() {
       </header>
 
       <main>
-        {activeTab === "analyzer" ? (
+        {activeTab === "analyzer" && (
           <section className="card" aria-labelledby="analyzer-heading">
             <h2 id="analyzer-heading">Resume Analyzer</h2>
-            <form onSubmit={handleAnalyze}>
+            <form onSubmit={(e) => void handleAnalyze(e)}>
               <div className="grid-2">
                 <div>
                   <label htmlFor="resume-pdf">Upload Resume PDF (optional, &lt;= 5 MB, &lt;= 20 pages)</label>
@@ -173,6 +215,32 @@ export function App() {
                     onChange={(e) => setJobDescription(e.target.value)}
                     placeholder="Paste target role requirements..."
                   />
+                  <div className="grid-2" style={{ marginTop: "0.75rem" }}>
+                    <div>
+                      <label htmlFor="scoring-mode">Matching Mode</label>
+                      <select
+                        id="scoring-mode"
+                        value={scoringMode}
+                        onChange={(e) =>
+                          setScoringMode(e.target.value as "standard" | "weighted")
+                        }
+                      >
+                        <option value="standard">Standard Coverage</option>
+                        <option value="weighted">Weighted Coverage</option>
+                      </select>
+                    </div>
+                    {scoringMode === "weighted" && (
+                      <div>
+                        <label htmlFor="skill-weights">Skill Weights (skill:weight)</label>
+                        <input
+                          id="skill-weights"
+                          value={weightsText}
+                          onChange={(e) => setWeightsText(e.target.value)}
+                          placeholder="python:5, sql:3, excel:2"
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -243,20 +311,21 @@ export function App() {
                   </div>
                 </div>
 
-                <div style={{ marginTop: "1rem" }}>
-                  <h3>All Recognized Required Skills ({result.required_skills.length})</h3>
-                  {result.required_skills.length === 0 ? (
-                    <p className="muted">No recognized skills detected in job description.</p>
-                  ) : (
+                {result.contributions.length > 0 && (
+                  <div style={{ marginTop: "1rem" }}>
+                    <h3>Contribution Breakdown ({result.mode})</h3>
                     <ul className="pill-list">
-                      {result.required_skills.map((skill) => (
-                        <li key={skill} className="pill">
-                          {skill}
+                      {result.contributions.map((c) => (
+                        <li
+                          key={c.skill}
+                          className={`pill ${c.matched ? "pill-matched" : "pill-missing"}`}
+                        >
+                          {c.skill}: w={c.weight} ({c.matched ? `+${c.contribution}%` : "0%"})
                         </li>
                       ))}
                     </ul>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 <div className="card" style={{ marginTop: "1.25rem", background: "var(--surface-muted)" }}>
                   <h3>Career Advisor (Gemini + Offline Fallback)</h3>
@@ -332,9 +401,13 @@ export function App() {
               </div>
             )}
           </section>
-        ) : (
-          <ApplicationTracker />
         )}
+
+        {activeTab === "explorer" && (
+          <OpportunityExplorer initialResumeText={resumeText} />
+        )}
+
+        {activeTab === "tracker" && <ApplicationTracker />}
       </main>
     </div>
   );

@@ -35,3 +35,9 @@
 - **Artifacts created/updated:** `backend/requirements.txt`, `backend/.env.example`, `backend/app/config.py`, `backend/app/schemas.py`, `backend/app/services/advisor.py`, `backend/app/main.py`, `backend/tests/test_advisor.py`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `19 passed` (mocked Gemini success, transient retry, no retry on auth/model errors, invalid JSON fallback, `AI_ENABLED=false` offline fallback); `npm --prefix frontend test` -> `6 passed`; `npm --prefix frontend run build` -> succeeded; `git check-ignore backend/.env` confirmed ignored.
 - **Next step:** M6 — Weighted matching and Opportunity Explorer (>= 12 clearly labeled fictional demo jobs, ranking, filters, save to tracker).
+
+## M6 — Weighted Matching & Opportunity Ranking
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/services/opportunities.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/tests/test_opportunities.py`, `frontend/src/components/OpportunityExplorer.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `24 passed` (`5/3/2` weighted math, equal weights parity, 422 on invalid weights, 13 labeled fictional demo jobs, ranking & filters); `npm --prefix frontend test` -> `7 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M7 — Career Mission Control (5 bounded roles, typed tool registry, SQLite mission state, explicit approve/reject for `save_application`).

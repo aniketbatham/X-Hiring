@@ -20,6 +20,9 @@ from app.schemas import (
     HealthResponse,
     MatchRequest,
     MatchResponse,
+    OpportunityItem,
+    OpportunityRankRequest,
+    OpportunityRankResponse,
     PdfExtractResponse,
 )
 from app.services.advisor import generate_career_advice
@@ -30,6 +33,7 @@ from app.services.applications import (
     update_application,
 )
 from app.services.matcher import match_texts
+from app.services.opportunities import list_demo_opportunities, rank_opportunities
 from app.services.pdf_extractor import PdfValidationError, extract_text_from_pdf_bytes
 
 logger = logging.getLogger("hiretrack")
@@ -122,3 +126,28 @@ async def extract_resume_pdf_endpoint(
 @app.post("/career-advice", response_model=CareerAdviceResponse)
 def career_advice_endpoint(payload: CareerAdviceRequest) -> CareerAdviceResponse:
     return generate_career_advice(payload)
+
+
+@app.get("/opportunities", response_model=list[OpportunityItem])
+def get_opportunities_endpoint(
+    location: str | None = None,
+    experience_level: str | None = None,
+    search: str | None = None,
+) -> list[OpportunityItem]:
+    return list_demo_opportunities(
+        location=location,
+        experience_level=experience_level,
+        search=search,
+    )
+
+
+@app.post("/opportunities/rank", response_model=OpportunityRankResponse)
+def rank_opportunities_endpoint(
+    payload: OpportunityRankRequest,
+) -> OpportunityRankResponse:
+    items = rank_opportunities(payload)
+    return OpportunityRankResponse(
+        mode=payload.mode,
+        total=len(items),
+        items=items,
+    )
