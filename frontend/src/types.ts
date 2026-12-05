@@ -268,6 +268,8 @@ export interface EvaluationResponse {
   proficiency_note: string;
 }
 
+export type AutomationMode = "full_autopilot" | "review_first";
+
 export interface QualificationProfilePayload {
   full_name: string;
   degree: string;
@@ -277,6 +279,7 @@ export interface QualificationProfilePayload {
   target_roles: string;
   preferred_location: string;
   min_match_score: number;
+  automation_mode?: AutomationMode;
 }
 
 export interface QualificationProfileResponse {
@@ -288,6 +291,7 @@ export interface QualificationProfileResponse {
   target_roles: string;
   preferred_location: string;
   min_match_score: number;
+  automation_mode: AutomationMode;
   updated_at: string;
 }
 
@@ -319,6 +323,7 @@ export interface CopilotScanPayload {
 
 export interface CopilotScanResponse {
   new_notifications: number;
+  auto_applied_count: number;
   unread_count: number;
   notifications: CopilotNotificationItem[];
   mode: "gemini" | "offline_fallback";

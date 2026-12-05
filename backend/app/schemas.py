@@ -378,6 +378,9 @@ class EvaluationResponse(BaseModel):
     proficiency_note: str
 
 
+AutomationMode = Literal["full_autopilot", "review_first"]
+
+
 class QualificationProfileRequest(BaseModel):
     full_name: str = Field(..., min_length=1, max_length=120)
     degree: str = Field(..., min_length=1, max_length=160)
@@ -387,6 +390,7 @@ class QualificationProfileRequest(BaseModel):
     target_roles: str = Field(default="", max_length=300)
     preferred_location: str = Field(default="All", max_length=80)
     min_match_score: float = Field(default=50.0, ge=0.0, le=100.0)
+    automation_mode: AutomationMode = "review_first"
 
     @field_validator("full_name", "degree", "graduation_year", "skills_input")
     @classmethod
@@ -406,6 +410,7 @@ class QualificationProfileResponse(BaseModel):
     target_roles: str
     preferred_location: str
     min_match_score: float
+    automation_mode: AutomationMode
     updated_at: str
 
 
@@ -442,6 +447,7 @@ class CopilotNotificationItem(BaseModel):
 
 class CopilotScanResponse(BaseModel):
     new_notifications: int
+    auto_applied_count: int
     unread_count: int
     notifications: list[CopilotNotificationItem]
     mode: Literal["gemini", "offline_fallback"]

@@ -69,23 +69,16 @@
   - API smoke script (`AI_ENABLED=false`, temp SQLite DB) -> `health ok`, `match_std 60.0`, `match_weighted 80.0`, `match_insufficient None`, `pdf 1 page / 88 chars`, `13 demo opps`, `eval overall 86.3 -> 97.64`, `eval held_out 84.85 -> 96.43`, `copilot 2 notifications`, `interview-prep 3+ technical questions`.
 - **Not run / Limitations:** Live Gemini API quota call and headless browser E2E not run; all AI paths verified via mocked tests and deterministic offline fallback.
 
-## Post-M10 Upgrade — Gemini SDK 3.7.0 Interactions API & Mobile UI Polish
+## Startup Autopilot & SaaS UI Upgrade
 - **Status:** Completed
-- **Artifacts created/updated:** `backend/requirements.txt` (`google-genai>=3.5.0`, installed `3.7.0`), `backend/.env.example`, `backend/app/config.py` (`gemini-3.5-flash-lite` default), `backend/app/services/gemini_client.py` (shared `client.interactions.create` structured JSON helper with deadline + max 1 transient retry), `backend/app/services/advisor.py`, `backend/app/services/missions.py`, `backend/app/services/copilot.py`, `backend/tests/test_advisor.py`, `backend/tests/test_missions.py`, `backend/tests/test_copilot.py`, `frontend/index.html`, `frontend/src/index.css`, `frontend/src/App.tsx`.
-- **Verification (exact post-final-edit outputs):**
-  - `cd backend && .venv/bin/python -m pytest -q` -> `34 passed, 1 warning in 0.41s`
-  - `cd frontend && npm test` -> `11 passed` (`src/App.test.tsx`, 11/11)
-  - `cd frontend && npm run build` -> `tsc -b && vite build` succeeded (`38 modules transformed`, `327ms`)
-- **Limitations:** Live Gemini API call with a real key was not run; Gemini paths are verified via mocked Interactions API tests and deterministic offline fallback.
+- **Artifacts updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/copilot.py`, `backend/tests/test_copilot.py`, `frontend/src/types.ts`, `frontend/src/index.css`, `frontend/src/App.tsx`, `frontend/src/components/SmartCopilot.tsx`, `frontend/src/components/InterviewCoach.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `34 passed`; `npm --prefix frontend test` -> `12 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`287ms`).
 
-## Mac & Mobile App Packaging
+## Editorial Showcase Redesign (Reference Video Aesthetic)
 - **Status:** Completed
-- **Artifacts created/updated:**
-  - `backend/app/main.py` (`/api/*` prefix-stripping middleware + static serving of `frontend/dist`, `manifest.webmanifest`, `sw.js`, and app icons on port `8000`)
-  - `frontend/public/manifest.webmanifest`, `frontend/public/sw.js`, `frontend/public/icon.svg`, `frontend/public/icon-192.png`, `frontend/public/icon-512.png`, `frontend/index.html`, `frontend/src/main.tsx`, `frontend/src/vite-env.d.ts`
-  - `scripts/start_app.sh`, `scripts/install_mac_app.sh`, `Launch HireTrack AI.command`
-  - `backend/tests/test_app_bundle.py`
-- **Verification:**
-  - `cd frontend && npm test && npm run build` -> `11 passed`, `vite build` succeeded (`286ms`)
-  - `cd backend && .venv/bin/python -m pytest -q` -> `36 passed, 1 warning in 0.44s`
-  - `./scripts/install_mac_app.sh` -> installed `/Users/aniketbatham/Applications/HireTrack AI.app`
+- **Artifacts updated:** `frontend/index.html`, `frontend/src/index.css`, `frontend/src/components/OverviewDashboard.tsx`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `34 passed`; `npm --prefix frontend test` -> `13 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`279ms`).
+
+## Post-M10 Upgrade — Gemini SDK 3.7.0 Interactions API & Mac/Mobile App Packaging
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/requirements.txt` (`google-genai>=3.5.0`, `3.7.0`), `backend/app/services/gemini_client.py`, `backend/app/main.py` (`/api/*` middleware + static `frontend/dist` + PWA), `frontend/public/*`, `scripts/start_app.sh`, `scripts/install_mac_app.sh`, `Launch HireTrack AI.command`, `backend/tests/test_app_bundle.py`.

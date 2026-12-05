@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { generateInterviewPrep } from "../api";
-import type { InterviewPrepResponse } from "../types";
+import { fetchApplications, generateInterviewPrep } from "../api";
+import type { ApplicationItem, InterviewPrepResponse } from "../types";
 
 export interface InterviewSeed {
   company: string;
@@ -27,10 +27,28 @@ export function InterviewCoach({ seed }: InterviewCoachProps) {
     seed?.projects_summary ?? "FastAPI + SQLite career intelligence app"
   );
 
+  const [trackedApps, setTrackedApps] = useState<ApplicationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [prep, setPrep] = useState<InterviewPrepResponse | null>(null);
   const [revealedAnswers, setRevealedAnswers] = useState<Record<number, boolean>>({});
+  const [confidentMap, setConfidentMap] = useState<Record<number, boolean>>({});
+  const [practiceNotes, setPracticeNotes] = useState<Record<number, string>>({});
+
+  useEffect(() => {
+    let active = true;
+    fetchApplications()
+      .then((res) => {
+        if (!active || !res || !Array.isArray(res.items)) return;
+        setTrackedApps(res.items);
+      })
+      .catch(() => {
+        // Optional quick-picker
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!seed) return;
@@ -40,6 +58,12 @@ export function InterviewCoach({ seed }: InterviewCoachProps) {
     setMissingText(seed.missing_skills.join(", "));
     setProjectsSummary(seed.projects_summary);
   }, [seed]);
+
+  function handleSelectTracked(appItem: ApplicationItem) {
+    setCompany(appItem.company);
+    setRole(appItem.role);
+    setError(null);
+  }
 
   async function handleGenerate(event: FormEvent) {
     event.preventDefault();
@@ -56,6 +80,7 @@ export function InterviewCoach({ seed }: InterviewCoachProps) {
 
     setLoading(true);
     setRevealedAnswers({});
+    setConfidentMap({});
     try {
       const resp = await generateInterviewPrep({
         company: company.trim(),
@@ -74,20 +99,46 @@ export function InterviewCoach({ seed }: InterviewCoachProps) {
     }
   }
 
+  const totalQs = prep?.technical_questions.length ?? 0;
+  const readyQs = prep
+    ? prep.technical_questions.filter((_, i) => Boolean(confidentMap[i])).length
+    : 0;
+  const readinessPct = totalQs > 0 ? Math.round((readyQs / totalQs) * 100) : 0;
+
   return (
     <div>
-      <section className="card" aria-labelledby="coach-heading">
+      <section className="card hero-card" aria-labelledby="coach-heading">
         <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
-          <h2 id="coach-heading" style={{ margin: 0 }}>
-            Interview &amp; Confidence Coach
-          </h2>
-          <span className="pill">Technical + Knowledge + Communication</span>
+          <div>
+            <h2 id="coach-heading" style={{ margin: 0 }}>
+              Interview &amp; Confidence Coach
+            </h2>
+            <p className="muted" style={{ margin: "0.3rem 0 0" }}>
+              Practice company-specific technical questions, enhance core knowledge, and build calm interview confidence.
+            </p>
+          </div>
+          <span className="pill pill-accent">Technical + Knowledge + Communication</span>
         </div>
-        <p className="muted" style={{ marginTop: "0.4rem" }}>
-          Practice company-specific technical questions, strengthen weak concepts, and build calm interview confidence.
-        </p>
 
-        <form onSubmit={(e) => void handleGenerate(e)}>
+        {trackedApps.length > 0 && (
+          <div style={{ marginTop: "0.95rem" }}>
+            <span className="stat-label">Quick-Load From Your Applied / Tracked Jobs:</span>
+            <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", marginTop: "0.4rem" }}>
+              {trackedApps.slice(0, 6).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => handleSelectTracked(item)}
+                >
+                  {item.role} @ {item.company} ({item.status})
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={(e) => void handleGenerate(e)} style={{ marginTop: "1rem" }}>
           <div className="grid-2">
             <div>
               <label htmlFor="coach-company">Target Company</label>
@@ -149,47 +200,85 @@ export function InterviewCoach({ seed }: InterviewCoachProps) {
       {prep && (
         <>
           <section className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
-              <h3 style={{ margin: 0 }}>
-                {prep.role} @ {prep.company}
-              </h3>
+            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
+              <div>
+                <h3 style={{ margin: 0 }}>
+                  {prep.role} @ {prep.company}
+                </h3>
+                <p className="muted" style={{ fontSize: "0.85rem", margin: "0.2rem 0 0" }}>
+                  {prep.disclaimer}
+                </p>
+              </div>
               <span className="pill">
                 {prep.mode === "gemini"
                   ? `Gemini (${prep.model ?? "live"})`
                   : "Offline Coach"}
               </span>
             </div>
-            <p className="muted" style={{ fontSize: "0.85rem" }}>
-              {prep.disclaimer}
-            </p>
+
+            <div style={{ marginTop: "0.9rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", marginBottom: "0.3rem" }}>
+                <strong>Session Confidence Progress</strong>
+                <span>{readyQs}/{totalQs} questions marked confident ({readinessPct}%)</span>
+              </div>
+              <div className="progress-track">
+                <div className="progress-fill" style={{ width: `${readinessPct}%` }} />
+              </div>
+            </div>
           </section>
 
           <section className="card" aria-labelledby="tech-q-heading">
             <h3 id="tech-q-heading">
               Technical Practice Questions ({prep.technical_questions.length})
             </h3>
-            <div style={{ display: "grid", gap: "0.85rem" }}>
+            <div style={{ display: "grid", gap: "0.9rem" }}>
               {prep.technical_questions.map((q, idx) => (
                 <article key={`${q.topic}-${idx}`} className="stat-box">
                   <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
                     <span className="pill">{q.topic}</span>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() =>
-                        setRevealedAnswers((prev) => ({
-                          ...prev,
-                          [idx]: !prev[idx],
-                        }))
-                      }
-                    >
-                      {revealedAnswers[idx] ? "Hide Key Points" : "Show Key Points"}
-                    </button>
+                    <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className={`btn ${confidentMap[idx] ? "" : "btn-secondary"}`}
+                        onClick={() =>
+                          setConfidentMap((prev) => ({
+                            ...prev,
+                            [idx]: !prev[idx],
+                          }))
+                        }
+                      >
+                        {confidentMap[idx] ? "Confident" : "Mark Confident"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() =>
+                          setRevealedAnswers((prev) => ({
+                            ...prev,
+                            [idx]: !prev[idx],
+                          }))
+                        }
+                      >
+                        {revealedAnswers[idx] ? "Hide Key Points" : "Show Key Points"}
+                      </button>
+                    </div>
                   </div>
-                  <strong style={{ marginTop: "0.35rem" }}>{q.question}</strong>
+                  <strong style={{ marginTop: "0.4rem" }}>{q.question}</strong>
                   <span className="muted" style={{ fontSize: "0.85rem" }}>
                     Why asked: {q.why_asked}
                   </span>
+                  <textarea
+                    rows={2}
+                    placeholder="Draft your spoken answer outline here to practice clarity..."
+                    value={practiceNotes[idx] ?? ""}
+                    onChange={(e) =>
+                      setPracticeNotes((prev) => ({
+                        ...prev,
+                        [idx]: e.target.value,
+                      }))
+                    }
+                    style={{ marginTop: "0.45rem" }}
+                  />
                   {revealedAnswers[idx] && (
                     <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem" }}>
                       {q.key_points.map((pt) => (

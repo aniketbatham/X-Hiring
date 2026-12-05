@@ -94,10 +94,19 @@ def init_db(db_path: Path | None = None) -> None:
                 target_roles TEXT NOT NULL DEFAULT '',
                 preferred_location TEXT NOT NULL DEFAULT 'All',
                 min_match_score REAL NOT NULL DEFAULT 50.0,
+                automation_mode TEXT NOT NULL DEFAULT 'review_first',
                 updated_at TEXT NOT NULL
             )
             """
         )
+        cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(qualification_profiles)").fetchall()
+        }
+        if "automation_mode" not in cols:
+            conn.execute(
+                "ALTER TABLE qualification_profiles ADD COLUMN automation_mode TEXT NOT NULL DEFAULT 'review_first'"
+            )
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS copilot_notifications (

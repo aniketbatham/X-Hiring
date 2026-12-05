@@ -159,3 +159,51 @@ def test_interview_prep_gemini_interactions_mocked() -> None:
     assert res.mode == "gemini"
     assert res.model == "gemini-3.5-flash-lite"
     assert res.technical_questions[0].topic == "Docker"
+
+
+def test_full_autopilot_auto_tailors_and_auto_applies_on_new_opportunity(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("HIRETRACK_DB_PATH", str(tmp_path / "autopilot.db"))
+    monkeypatch.setenv("AI_ENABLED", "false")
+
+    with TestClient(app) as client:
+        prof = client.put(
+            "/copilot/profile",
+            json={
+                "full_name": "Riya Singh",
+                "degree": "B.Tech CS",
+                "graduation_year": "2026",
+                "skills_input": "Python, SQL, FastAPI, Docker, Git",
+                "projects_summary": "Built automated resume pipeline.",
+                "target_roles": "Backend Intern",
+                "preferred_location": "All",
+                "min_match_score": 70.0,
+                "automation_mode": "full_autopilot",
+            },
+        )
+        assert prof.status_code == 200
+        assert prof.json()["automation_mode"] == "full_autopilot"
+
+        scan = client.post(
+            "/copilot/scan",
+            json={
+                "simulated_opportunity": {
+                    "company": "AutoScale Tech",
+                    "role": "FastAPI Backend Intern",
+                    "location": "Remote",
+                    "experience_level": "Intern",
+                    "description": "Python, SQL, FastAPI, Docker",
+                }
+            },
+        )
+        assert scan.status_code == 200
+        scan_data = scan.json()
+        assert scan_data["auto_applied_count"] >= 1
+        assert scan_data["unread_count"] == 0
+
+        applied_apps = client.get("/applications").json()["items"]
+        assert len(applied_apps) == scan_data["auto_applied_count"]
+        assert all(app_item["status"] == "Applied" for app_item in applied_apps)
+        assert any("AutoScale Tech" in app_item["company"] for app_item in applied_apps)

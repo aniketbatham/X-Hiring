@@ -2,14 +2,49 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
-describe("Resume Analyzer (M2)", () => {
+describe("HireTrack AI Application", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
+  it("renders editorial Overview showcase with Autopilot cards and FAQ", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "ok", service: "hiretrack-ai", ai_enabled: false }), { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ items: [], analytics: { total: 0, by_status: {} } }), { status: 200 })
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            splits: [
+              {
+                split: "overall",
+                example_count: 28,
+                baseline: { f1: 86.3 },
+                context_aware: { f1: 97.64 },
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      );
+
+    render(<App />);
+    expect(
+      screen.getByRole("heading", { name: /automate your career search/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText("01")).toBeInTheDocument();
+    expect(screen.getByText("02")).toBeInTheDocument();
+    expect(screen.getByText("03")).toBeInTheDocument();
+    expect(await screen.findAllByText("97.64%")).not.toHaveLength(0);
+  });
+
   it("validates empty input before calling /api/match", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    render(<App />);
+    render(<App initialTab="analyzer" />);
 
     fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/please provide both/i);
@@ -34,12 +69,12 @@ describe("Resume Analyzer (M2)", () => {
       )
     );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /load sample/i }));
     fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("60%")).toBeInTheDocument();
+      expect(screen.getAllByText("60%").length).toBeGreaterThanOrEqual(1);
     });
     expect(screen.getByText(/matched skills \(3\)/i)).toBeInTheDocument();
     expect(screen.getByText(/missing required skills \(2\)/i)).toBeInTheDocument();
@@ -65,7 +100,7 @@ describe("Resume Analyzer (M2)", () => {
       )
       .mockRejectedValueOnce(new Error("Network offline"));
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.change(screen.getByLabelText(/resume text/i), {
       target: { value: "Python" },
     });
@@ -134,7 +169,7 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /application tracker/i }));
     expect(await screen.findByText(/pipeline analytics/i)).toBeInTheDocument();
 
@@ -166,7 +201,7 @@ describe("Resume Analyzer (M2)", () => {
       )
     );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     const input = screen.getByLabelText(/upload resume pdf/i) as HTMLInputElement;
     const file = new File(["%PDF-1.4 mock"], "sample_resume.pdf", {
       type: "application/pdf",
@@ -219,14 +254,14 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /load sample/i }));
     fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
-    expect(await screen.findByText("60%")).toBeInTheDocument();
+    expect(await screen.findAllByText("60%")).not.toHaveLength(0);
 
     fireEvent.click(screen.getByRole("button", { name: /generate career advice/i }));
     expect(await screen.findByText(/offline fallback/i)).toBeInTheDocument();
-    expect(screen.getByText("60%")).toBeInTheDocument();
+    expect(screen.getAllByText("60%").length).toBeGreaterThanOrEqual(1);
   });
 
   it("ranks fictional demo opportunities and saves one to tracker", async () => {
@@ -286,7 +321,7 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /opportunity explorer/i }));
     fireEvent.click(screen.getByRole("button", { name: /rank demo opportunities/i }));
 
@@ -369,7 +404,7 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /mission control/i }));
     fireEvent.click(screen.getByRole("button", { name: /launch mission/i }));
 
@@ -450,7 +485,7 @@ describe("Resume Analyzer (M2)", () => {
       )
     );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /intelligence lab/i }));
     expect(await screen.findByText("hiretrack-synth-eval-v1.0")).toBeInTheDocument();
     expect(screen.getByText("96.08%")).toBeInTheDocument();
@@ -472,6 +507,7 @@ describe("Resume Analyzer (M2)", () => {
             target_roles: "AI Intern",
             preferred_location: "All",
             min_match_score: 50,
+            automation_mode: "review_first",
             updated_at: "2026-12-05T10:00:00Z",
           }),
           { status: 200 }
@@ -481,6 +517,7 @@ describe("Resume Analyzer (M2)", () => {
         new Response(
           JSON.stringify({
             new_notifications: 1,
+            auto_applied_count: 0,
             unread_count: 1,
             mode: "offline_fallback",
             notifications: [
@@ -505,15 +542,13 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /smart copilot/i }));
     fireEvent.click(screen.getByRole("button", { name: /save qualification profile/i }));
     expect(await screen.findByText(/qualification profile saved/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /run opportunity watcher scan/i }));
     expect(await screen.findByText(/new 80% match/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /preview tailored resume/i }));
     expect(screen.getByText(/aniket sharma — tailored resume draft/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /prepare interview/i }));
@@ -521,7 +556,14 @@ describe("Resume Analyzer (M2)", () => {
   });
 
   it("generates Interview Coach technical questions and confidence tips", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ items: [], analytics: { total: 0, by_status: {} } }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
             company: "VectorForge AI (Demo)",
@@ -557,11 +599,70 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /interview coach/i }));
     fireEvent.click(screen.getByRole("button", { name: /generate interview prep/i }));
 
     expect(await screen.findByText(/how do you keep docker images small\?/i)).toBeInTheDocument();
     expect(screen.getByText(/use star for technical stories/i)).toBeInTheDocument();
+  });
+
+  it("supports Full Autopilot auto-apply mode and Interview Coach confidence tracking", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify(null), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            full_name: "Aniket Sharma",
+            degree: "B.Tech CS",
+            graduation_year: "2026",
+            recognized_skills: ["python", "sql"],
+            projects_summary: "HireTrack AI",
+            target_roles: "AI Intern",
+            preferred_location: "All",
+            min_match_score: 55,
+            automation_mode: "full_autopilot",
+            updated_at: "2026-12-05T10:00:00Z",
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            new_notifications: 1,
+            auto_applied_count: 1,
+            unread_count: 0,
+            mode: "offline_fallback",
+            notifications: [
+              {
+                id: 1,
+                opportunity_id: "demo-01",
+                company: "PulseGrid Analytics (Demo)",
+                role: "Junior Data Analyst",
+                match_score: 80,
+                matched_skills: ["python", "sql"],
+                missing_skills: ["tableau"],
+                tailored_resume_md: "# Aniket Sharma — Tailored Resume Draft",
+                message: "Auto-Applied (80% match): Junior Data Analyst at PulseGrid Analytics (Demo).",
+                status: "applied",
+                application_id: 1,
+                created_at: "2026-12-05T10:00:00Z",
+                updated_at: "2026-12-05T10:00:00Z",
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      );
+
+    render(<App initialTab="analyzer" />);
+    fireEvent.click(screen.getByRole("button", { name: /smart copilot/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save qualification profile/i }));
+    expect(await screen.findByText(/full autopilot auto-apply/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /run opportunity watcher scan/i }));
+    expect(await screen.findByText(/tailored resumes generated & auto-applied/i)).toBeInTheDocument();
   });
 });
