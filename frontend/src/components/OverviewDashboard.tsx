@@ -1,4 +1,10 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type WheelEvent,
+} from "react";
 import {
   fetchApplications,
   fetchCopilotNotifications,
@@ -107,6 +113,99 @@ export function OverviewDashboard({
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeCardIdx, setActiveCardIdx] = useState<number>(0);
   const [flipTick, setFlipTick] = useState<number>(0);
+  const [snakeOffset, setSnakeOffset] = useState<number>(0);
+  const [snakeLoopWidth, setSnakeLoopWidth] = useState<number>(1140);
+  const [snakePaused, setSnakePaused] = useState<boolean>(false);
+  const [snakeHovering, setSnakeHovering] = useState<boolean>(false);
+  const [snakeDragging, setSnakeDragging] = useState<boolean>(false);
+  const topTrackRef = useRef<HTMLDivElement | null>(null);
+  const snakeDragRef = useRef<{
+    active: boolean;
+    startX: number;
+    startOffset: number;
+    dir: 1 | -1;
+  }>({ active: false, startX: 0, startOffset: 0, dir: -1 });
+
+  useEffect(() => {
+    const measure = () => {
+      if (topTrackRef.current && topTrackRef.current.scrollWidth > 0) {
+        setSnakeLoopWidth(topTrackRef.current.scrollWidth / 3);
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof navigator === "undefined" ||
+      /jsdom/i.test(navigator.userAgent)
+    ) {
+      return;
+    }
+    let rafId = 0;
+    let lastTs = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(48, now - lastTs);
+      lastTs = now;
+      if (!snakePaused && !snakeHovering && !snakeDragRef.current.active) {
+        setSnakeOffset((prev) => {
+          const w = snakeLoopWidth > 0 ? snakeLoopWidth : 1140;
+          const next = prev + dt * 0.042;
+          return ((next % w) + w) % w;
+        });
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [snakePaused, snakeHovering, snakeLoopWidth]);
+
+  function shiftSnakeBy(deltaPx: number) {
+    const w = snakeLoopWidth > 0 ? snakeLoopWidth : 1140;
+    setSnakeOffset((prev) => (((prev + deltaPx) % w) + w) % w);
+  }
+
+  function handleSnakeWheel(event: WheelEvent<HTMLDivElement>, rowDir: 1 | -1) {
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    shiftSnakeBy(event.deltaX * rowDir);
+  }
+
+  function handleSnakePointerDown(
+    event: PointerEvent<HTMLDivElement>,
+    rowDir: 1 | -1
+  ) {
+    snakeDragRef.current = {
+      active: true,
+      startX: event.clientX,
+      startOffset: snakeOffset,
+      dir: rowDir,
+    };
+    setSnakeDragging(true);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  }
+
+  function handleSnakePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (!snakeDragRef.current.active) return;
+    const dx = event.clientX - snakeDragRef.current.startX;
+    const w = snakeLoopWidth > 0 ? snakeLoopWidth : 1140;
+    const raw = snakeDragRef.current.startOffset + dx * snakeDragRef.current.dir;
+    setSnakeOffset(((raw % w) + w) % w);
+  }
+
+  function handleSnakePointerEnd(event: PointerEvent<HTMLDivElement>) {
+    if (!snakeDragRef.current.active) return;
+    snakeDragRef.current.active = false;
+    setSnakeDragging(false);
+    try {
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    } catch {
+      // Ignore if pointer capture already released
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -826,25 +925,127 @@ export function OverviewDashboard({
         </div>
       </section>
 
-      {/* Testimonials */}
+      {/* Testimonials — Coupled Endless Snake Loop */}
       <section aria-labelledby="quotes-heading">
         <div className="section-head">
           <h3 id="quotes-heading">Built for Everyone Looking for Their Next Role</h3>
-          <p>Designed for freshers, career switchers, and experienced professionals alike (sample showcase quotes).</p>
+          <p>
+            Designed for freshers, career switchers, and experienced professionals alike. Scroll or drag either row to move both rows together in an endless snake loop.
+          </p>
         </div>
-        <div className="testimonial-grid">
-          {TESTIMONIALS.map((item) => (
-            <article key={item.author} className="quote-card">
-              <div>
-                <div className="quote-mark" aria-hidden="true">&ldquo;</div>
-                <p style={{ margin: "0.35rem 0 0", fontSize: "0.92rem" }}>{item.quote}</p>
-              </div>
-              <div>
-                <strong style={{ display: "block", fontSize: "0.9rem" }}>{item.author}</strong>
-                <span className="muted" style={{ fontSize: "0.8rem" }}>{item.role}</span>
-              </div>
-            </article>
-          ))}
+
+        <div className="snake-controls" aria-label="Testimonials snake scroll controls">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ padding: "0.38rem 0.9rem", fontSize: "0.82rem" }}
+            aria-label="Scroll snake backward"
+            onClick={() => shiftSnakeBy(-260)}
+          >
+            &lsaquo; Scroll Left
+          </button>
+          <span className="pill">
+            Endless Snake Loop &middot; Top &larr; &harr; &rarr; Bottom
+          </span>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ padding: "0.38rem 0.9rem", fontSize: "0.82rem" }}
+            aria-label={snakePaused ? "Resume snake loop" : "Pause snake loop"}
+            onClick={() => setSnakePaused((prev) => !prev)}
+          >
+            {snakePaused ? "Resume Loop" : "Pause Loop"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ padding: "0.38rem 0.9rem", fontSize: "0.82rem" }}
+            aria-label="Scroll snake forward"
+            onClick={() => shiftSnakeBy(260)}
+          >
+            Scroll Right &rsaquo;
+          </button>
+        </div>
+
+        <div
+          className={`snake-marquee-stage${snakeDragging ? " is-dragging" : ""}`}
+          onMouseEnter={() => setSnakeHovering(true)}
+          onMouseLeave={() => setSnakeHovering(false)}
+        >
+          {/* Top Snake Row (glides Left as offset increases) */}
+          <div
+            className="snake-row-viewport"
+            onWheel={(e) => handleSnakeWheel(e, 1)}
+            onPointerDown={(e) => handleSnakePointerDown(e, -1)}
+            onPointerMove={handleSnakePointerMove}
+            onPointerUp={handleSnakePointerEnd}
+            onPointerCancel={handleSnakePointerEnd}
+          >
+            <div
+              ref={topTrackRef}
+              className="snake-row-track"
+              data-testid="snake-row-top"
+              style={{
+                transform: `translate3d(-${snakeOffset}px, 0, 0)`,
+              }}
+            >
+              {[0, 1, 2].map((copyIdx) =>
+                TESTIMONIALS.slice(0, 3).map((item) => (
+                  <article
+                    key={`top-${copyIdx}-${item.author}`}
+                    className="quote-card snake-quote-card"
+                    aria-hidden={copyIdx !== 0 ? true : undefined}
+                  >
+                    <div>
+                      <div className="quote-mark" aria-hidden="true">&ldquo;</div>
+                      <p style={{ margin: "0.35rem 0 0", fontSize: "0.92rem" }}>{item.quote}</p>
+                    </div>
+                    <div>
+                      <strong style={{ display: "block", fontSize: "0.9rem" }}>{item.author}</strong>
+                      <span className="muted" style={{ fontSize: "0.8rem" }}>{item.role}</span>
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Bottom Snake Row (coupled opposite direction — glides Right as offset increases) */}
+          <div
+            className="snake-row-viewport"
+            onWheel={(e) => handleSnakeWheel(e, -1)}
+            onPointerDown={(e) => handleSnakePointerDown(e, 1)}
+            onPointerMove={handleSnakePointerMove}
+            onPointerUp={handleSnakePointerEnd}
+            onPointerCancel={handleSnakePointerEnd}
+          >
+            <div
+              className="snake-row-track"
+              data-testid="snake-row-bottom"
+              style={{
+                transform: `translate3d(-${Math.max(0, snakeLoopWidth - snakeOffset)}px, 0, 0)`,
+              }}
+            >
+              {[0, 1, 2].map((copyIdx) =>
+                TESTIMONIALS.slice(3, 6).map((item) => (
+                  <article
+                    key={`bottom-${copyIdx}-${item.author}`}
+                    className="quote-card snake-quote-card"
+                    aria-hidden={copyIdx !== 0 ? true : undefined}
+                  >
+                    <div>
+                      <div className="quote-mark" aria-hidden="true">&ldquo;</div>
+                      <p style={{ margin: "0.35rem 0 0", fontSize: "0.92rem" }}>{item.quote}</p>
+                    </div>
+                    <div>
+                      <strong style={{ display: "block", fontSize: "0.9rem" }}>{item.author}</strong>
+                      <span className="muted" style={{ fontSize: "0.8rem" }}>{item.role}</span>
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       </section>
 

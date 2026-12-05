@@ -60,6 +60,18 @@ describe("X Hiring Application", () => {
     expect(brandX).not.toHaveClass("is-brand-animating");
     fireEvent.click(brandBtn);
     expect(brandBtn.querySelector(".brand-x")).toHaveClass("is-brand-animating");
+
+    // Endless coupled snake-scroll testimonials move both rows in opposite directions
+    const topRow = screen.getByTestId("snake-row-top");
+    const bottomRow = screen.getByTestId("snake-row-bottom");
+    expect(topRow.style.transform).toBe("translate3d(-0px, 0, 0)");
+    expect(bottomRow.style.transform).toBe("translate3d(-1140px, 0, 0)");
+    fireEvent.click(screen.getByRole("button", { name: /scroll snake forward/i }));
+    expect(topRow.style.transform).toBe("translate3d(-260px, 0, 0)");
+    expect(bottomRow.style.transform).toBe("translate3d(-880px, 0, 0)");
+    fireEvent.click(screen.getByRole("button", { name: /scroll snake backward/i }));
+    expect(topRow.style.transform).toBe("translate3d(-0px, 0, 0)");
+    expect(bottomRow.style.transform).toBe("translate3d(-1140px, 0, 0)");
   });
 
   it("validates empty input before calling /api/match", async () => {
