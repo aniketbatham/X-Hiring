@@ -444,3 +444,21 @@ export interface ProfileUpdatePayload {
   linkedin_url: string;
   avatar_color: string;
 }
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatRequestPayload {
+  message: string;
+  history: ChatMessage[];
+  context_tab?: string;
+}
+
+export interface ChatResponse {
+  reply: string;
+  mode: "gemini" | "offline_fallback";
+  model: string | null;
+  suggested_tab: string | null;
+}

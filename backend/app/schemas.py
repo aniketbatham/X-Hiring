@@ -604,3 +604,29 @@ class ProfileUpdateRequest(BaseModel):
         if not cleaned:
             raise ValueError("Full name must not be blank.")
         return cleaned
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    history: list[ChatMessage] = Field(default_factory=list, max_length=20)
+    context_tab: str | None = Field(default=None, max_length=40)
+
+    @field_validator("message")
+    @classmethod
+    def _clean_chat_message(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Message must not be blank.")
+        return cleaned
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    mode: Literal["gemini", "offline_fallback"]
+    model: str | None = None
+    suggested_tab: str | None = None

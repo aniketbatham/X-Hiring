@@ -22,6 +22,8 @@ from app.schemas import (
     AuthResponse,
     CareerAdviceRequest,
     CareerAdviceResponse,
+    ChatRequest,
+    ChatResponse,
     CopilotNotificationActionResponse,
     CopilotNotificationItem,
     CopilotScanRequest,
@@ -46,6 +48,7 @@ from app.schemas import (
     UserProfileResponse,
 )
 from app.services.advisor import generate_career_advice
+from app.services.chatbot import generate_chat_reply
 from app.services.applications import (
     create_application,
     delete_application,
@@ -426,6 +429,15 @@ def dismiss_copilot_notification_endpoint(
 @app.post("/interview-prep", response_model=InterviewPrepResponse)
 def interview_prep_endpoint(payload: InterviewPrepRequest) -> InterviewPrepResponse:
     return generate_interview_prep(payload)
+
+
+@app.post("/chat", response_model=ChatResponse)
+def chat_endpoint(
+    payload: ChatRequest,
+    user_id: int = Depends(get_optional_user_id),
+) -> ChatResponse:
+    profile = get_user_profile(user_id)
+    return generate_chat_reply(payload, user_profile=profile)
 
 
 def _dist_file_response(relative_path: str, media_type: str | None = None):

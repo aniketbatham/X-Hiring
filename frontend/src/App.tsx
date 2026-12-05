@@ -15,6 +15,7 @@ import { OpportunityExplorer } from "./components/OpportunityExplorer";
 import { OverviewDashboard } from "./components/OverviewDashboard";
 import { ProfileHub } from "./components/ProfileHub";
 import { SmartCopilot } from "./components/SmartCopilot";
+import { XHiringChatbot } from "./components/XHiringChatbot";
 import type { CareerAdviceResponse, MatchResponse, UserProfile } from "./types";
 
 const SAMPLE_RESUME = "Experienced with Python, SQL, Excel and Tableau.";
@@ -86,9 +87,9 @@ export function App({ initialTab = "overview" }: AppProps) {
     let cancelled = false;
     fetchMyProfile()
       .then((profile) => {
-        if (!cancelled) {
+        if (!cancelled && profile && typeof profile.full_name === "string") {
           setCurrentUser(profile);
-          setUnreadAlerts(profile.stats.unread_notifications);
+          setUnreadAlerts(profile.stats?.unread_notifications ?? 0);
         }
       })
       .catch(() => {
@@ -310,9 +311,9 @@ export function App({ initialTab = "overview" }: AppProps) {
                     className="profile-avatar-dot"
                     style={{ backgroundColor: currentUser.avatar_color || "#6d28d9" }}
                   >
-                    {currentUser.full_name.slice(0, 1).toUpperCase()}
+                    {(currentUser.full_name || "X").slice(0, 1).toUpperCase()}
                   </span>
-                  <span>{currentUser.full_name.split(" ")[0]}</span>
+                  <span>{(currentUser.full_name || "Profile").split(" ")[0]}</span>
                 </>
               ) : (
                 "Sign In"
@@ -651,6 +652,7 @@ export function App({ initialTab = "overview" }: AppProps) {
           )}
         </main>
       </div>
+      <XHiringChatbot activeTab={activeTab} onNavigate={(tab) => setActiveTab(tab)} />
     </div>
   );
 }

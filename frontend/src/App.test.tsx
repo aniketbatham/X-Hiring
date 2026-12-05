@@ -719,4 +719,28 @@ describe("X Hiring Application", () => {
 
     expect(await screen.findByText(/profile saved and synced/i)).toBeInTheDocument();
   });
+
+  it("opens the floating X Hiring AI Assistant chatbot and sends a quick prompt", async () => {
+    window.localStorage.clear();
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          reply: "**How X Hiring Calculates Match Scores:**\n- Deterministic backend math in matcher.py.",
+          mode: "offline_fallback",
+          model: null,
+          suggested_tab: "analyzer",
+        }),
+        { status: 200 }
+      )
+    );
+
+    render(<App initialTab="analyzer" />);
+    fireEvent.click(screen.getByRole("button", { name: /open x hiring actions launcher/i }));
+    fireEvent.click(screen.getByRole("button", { name: /chat with x hiring ai/i }));
+
+    expect(screen.getByRole("dialog", { name: /x hiring ai assistant/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /how does x hiring calculate my match score\?/i }));
+
+    expect(await screen.findByText(/deterministic backend math in matcher\.py/i)).toBeInTheDocument();
+  });
 });

@@ -99,3 +99,10 @@
 - Verification:
   - `cd backend && .venv/bin/python -m pytest -v` -> `38 passed, 1 warning in 0.49s`
   - `cd frontend && npm test && npm run build` -> `14 passed (14)` (`src/App.test.tsx`), `vite build` succeeded (`299ms`)
+
+### X-MILE Style AI Assistant Chatbot (2026-12-05)
+- Added `POST /chat` endpoint and `backend/app/services/chatbot.py` (`google-genai` + bounded retry + deterministic offline fallback + profile-aware context).
+- Added `frontend/src/components/XHiringChatbot.tsx` mirroring the X-MILE floating `X` launcher, expandable quick actions, `410x580` chat dialog, quick-navigation `DETAILS` bar, welcome bubble + `Read aloud` (`speechSynthesis`), 4 quick-prompt suggestions, typing indicator, voice input (`SpeechRecognition`), and `Enter`/`Shift+Enter` composer.
+- Verification:
+  - `cd backend && .venv/bin/python -m pytest -v` -> `39 passed, 1 warning in 0.47s`
+  - `cd frontend && npm test && npm run build` -> `15 passed (15)` (`src/App.test.tsx`), `vite build` succeeded (`325ms`)

@@ -8,6 +8,8 @@ import type {
   AuthResponse,
   CareerAdvicePayload,
   CareerAdviceResponse,
+  ChatRequestPayload,
+  ChatResponse,
   CopilotNotificationActionResponse,
   CopilotNotificationItem,
   CopilotScanPayload,
@@ -278,6 +280,14 @@ export function fetchMyProfile(): Promise<UserProfile> {
 export function updateMyProfile(payload: ProfileUpdatePayload): Promise<UserProfile> {
   return apiRequest<UserProfile>("/api/profile", {
     method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function sendChatMessage(payload: ChatRequestPayload): Promise<ChatResponse> {
+  return apiRequest<ChatResponse>("/api/chat", {
+    method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
