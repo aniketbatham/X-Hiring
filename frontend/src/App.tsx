@@ -16,9 +16,9 @@ import type { CareerAdviceResponse, MatchResponse } from "./types";
 const SAMPLE_RESUME = "Experienced with Python, SQL, Excel and Tableau.";
 const SAMPLE_JD = "Required skills: Python, SQL, Excel, AWS and Docker.";
 
-type TabKey =
-  | "analyzer"
+export type TabKey =
   | "overview"
+  | "analyzer"
   | "copilot"
   | "coach"
   | "explorer"
@@ -26,40 +26,9 @@ type TabKey =
   | "lab"
   | "tracker";
 
-const TAB_META: Record<TabKey, { title: string; subtitle: string }> = {
-  overview: {
-    title: "Overview Dashboard",
-    subtitle: "Live career metrics, Autopilot activity, and benchmark health",
-  },
-  analyzer: {
-    title: "Resume Analyzer",
-    subtitle: "Deterministic standard & weighted skill coverage + PDF parsing",
-  },
-  copilot: {
-    title: "Smart Copilot",
-    subtitle: "Automated opportunity matching, tailored resume design & auto-apply",
-  },
-  coach: {
-    title: "Interview Coach",
-    subtitle: "Company-specific technical drills, knowledge boosters & confidence tips",
-  },
-  explorer: {
-    title: "Opportunity Explorer",
-    subtitle: "Rank 13 fictional demo opportunities with filters & skill weights",
-  },
-  mission: {
-    title: "Mission Control",
-    subtitle: "Bounded 5-role agent workflow with explicit human approval",
-  },
-  lab: {
-    title: "Intelligence Lab",
-    subtitle: "28-case evaluation comparing keyword baseline vs context-aware rules",
-  },
-  tracker: {
-    title: "Application Tracker",
-    subtitle: "Persistent SQLite pipeline & stage analytics",
-  },
-};
+interface AppProps {
+  initialTab?: TabKey;
+}
 
 function parseWeightInput(raw: string): Record<string, number> {
   const weights: Record<string, number> = {};
@@ -81,8 +50,8 @@ function parseWeightInput(raw: string): Record<string, number> {
   return weights;
 }
 
-export function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>("analyzer");
+export function App({ initialTab = "overview" }: AppProps) {
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
   const [interviewSeed, setInterviewSeed] = useState<InterviewSeed | null>(null);
@@ -199,114 +168,113 @@ export function App() {
     }
   }
 
-  const currentMeta = TAB_META[activeTab];
   const scorePct = result?.score ?? 0;
   const ringRadius = 40;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - scorePct / 100);
 
   return (
-    <div className="saas-layout">
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <div className="brand-mark" aria-hidden="true">HT</div>
-          <div>
-            <h1>HireTrack AI</h1>
-            <p>Career Autopilot Studio</p>
-          </div>
-        </div>
-
-        <nav className="nav-tabs" aria-label="Primary navigation">
+    <div className="saas-shell">
+      <header className="floating-header">
+        <div className="header-inner">
           <button
             type="button"
-            className="nav-tab"
-            aria-current={activeTab === "overview" ? "page" : undefined}
+            className="brand-wordmark"
             onClick={() => setActiveTab("overview")}
           >
-            <span className="nav-tab-label">Overview</span>
+            <span className="brand-dot" aria-hidden="true" />
+            <span>HireTrack AI</span>
           </button>
-          <button
-            type="button"
-            className="nav-tab"
-            aria-current={activeTab === "analyzer" ? "page" : undefined}
-            onClick={() => setActiveTab("analyzer")}
-          >
-            <span className="nav-tab-label">Resume Analyzer</span>
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            aria-current={activeTab === "copilot" ? "page" : undefined}
-            onClick={() => setActiveTab("copilot")}
-          >
-            <span className="nav-tab-label">Smart Copilot</span>
-            {unreadAlerts > 0 && <span className="badge-count">{unreadAlerts}</span>}
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            aria-current={activeTab === "coach" ? "page" : undefined}
-            onClick={() => setActiveTab("coach")}
-          >
-            <span className="nav-tab-label">Interview Coach</span>
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            aria-current={activeTab === "explorer" ? "page" : undefined}
-            onClick={() => setActiveTab("explorer")}
-          >
-            <span className="nav-tab-label">Opportunity Explorer</span>
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            aria-current={activeTab === "mission" ? "page" : undefined}
-            onClick={() => setActiveTab("mission")}
-          >
-            <span className="nav-tab-label">Mission Control</span>
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            aria-current={activeTab === "lab" ? "page" : undefined}
-            onClick={() => setActiveTab("lab")}
-          >
-            <span className="nav-tab-label">Intelligence Lab</span>
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            aria-current={activeTab === "tracker" ? "page" : undefined}
-            onClick={() => setActiveTab("tracker")}
-          >
-            <span className="nav-tab-label">Application Tracker</span>
-          </button>
-        </nav>
 
-        <div className="sidebar-footer">
-          <span style={{ fontSize: "0.76rem", color: "#94a3b8" }}>
-            Local-first deterministic scoring + SQLite persistence
-          </span>
+          <nav className="nav-tabs" aria-label="Primary navigation">
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === "overview" ? "page" : undefined}
+              onClick={() => setActiveTab("overview")}
+            >
+              Overview
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === "analyzer" ? "page" : undefined}
+              onClick={() => setActiveTab("analyzer")}
+            >
+              Resume Analyzer
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === "copilot" ? "page" : undefined}
+              onClick={() => setActiveTab("copilot")}
+            >
+              Smart Copilot
+              {unreadAlerts > 0 && <span className="badge-count">{unreadAlerts}</span>}
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === "coach" ? "page" : undefined}
+              onClick={() => setActiveTab("coach")}
+            >
+              Interview Coach
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === "explorer" ? "page" : undefined}
+              onClick={() => setActiveTab("explorer")}
+            >
+              Opportunity Explorer
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === "mission" ? "page" : undefined}
+              onClick={() => setActiveTab("mission")}
+            >
+              Mission Control
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === "lab" ? "page" : undefined}
+              onClick={() => setActiveTab("lab")}
+            >
+              Intelligence Lab
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === "tracker" ? "page" : undefined}
+              onClick={() => setActiveTab("tracker")}
+            >
+              Application Tracker
+            </button>
+          </nav>
+
+          <div className="header-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              aria-label="Toggle color theme"
+              onClick={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+            >
+              {theme === "light" ? "Dark" : "Light"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-dark"
+              onClick={() => setActiveTab("copilot")}
+            >
+              Launch Autopilot
+            </button>
+          </div>
         </div>
-      </aside>
+      </header>
 
       <div className="app-shell">
-        <header className="topbar">
-          <div className="topbar-title">
-            <h2>{currentMeta.title}</h2>
-            <p>{currentMeta.subtitle}</p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-label="Toggle color theme"
-            onClick={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
-          >
-            {theme === "light" ? "Dark Mode" : "Light Mode"}
-          </button>
-        </header>
-
         <main>
           {activeTab === "overview" && (
             <OverviewDashboard

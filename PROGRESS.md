@@ -73,3 +73,8 @@
 - **Status:** Completed
 - **Artifacts updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/copilot.py`, `backend/tests/test_copilot.py`, `frontend/src/types.ts`, `frontend/src/index.css`, `frontend/src/App.tsx`, `frontend/src/components/SmartCopilot.tsx`, `frontend/src/components/InterviewCoach.tsx`, `frontend/src/App.test.tsx`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `34 passed`; `npm --prefix frontend test` -> `12 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`287ms`).
+
+## Editorial Showcase Redesign (Reference Video Aesthetic)
+- **Status:** Completed
+- **Artifacts updated:** `frontend/index.html`, `frontend/src/index.css`, `frontend/src/components/OverviewDashboard.tsx`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `34 passed`; `npm --prefix frontend test` -> `13 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`279ms`).

@@ -2,14 +2,49 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
-describe("Resume Analyzer (M2)", () => {
+describe("HireTrack AI Application", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
+  it("renders editorial Overview showcase with Autopilot cards and FAQ", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "ok", service: "hiretrack-ai", ai_enabled: false }), { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ items: [], analytics: { total: 0, by_status: {} } }), { status: 200 })
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            splits: [
+              {
+                split: "overall",
+                example_count: 28,
+                baseline: { f1: 86.3 },
+                context_aware: { f1: 97.64 },
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      );
+
+    render(<App />);
+    expect(
+      screen.getByRole("heading", { name: /automate your career search/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText("01")).toBeInTheDocument();
+    expect(screen.getByText("02")).toBeInTheDocument();
+    expect(screen.getByText("03")).toBeInTheDocument();
+    expect(await screen.findAllByText("97.64%")).not.toHaveLength(0);
+  });
+
   it("validates empty input before calling /api/match", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    render(<App />);
+    render(<App initialTab="analyzer" />);
 
     fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/please provide both/i);
@@ -34,7 +69,7 @@ describe("Resume Analyzer (M2)", () => {
       )
     );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /load sample/i }));
     fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
 
@@ -65,7 +100,7 @@ describe("Resume Analyzer (M2)", () => {
       )
       .mockRejectedValueOnce(new Error("Network offline"));
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.change(screen.getByLabelText(/resume text/i), {
       target: { value: "Python" },
     });
@@ -134,7 +169,7 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /application tracker/i }));
     expect(await screen.findByText(/pipeline analytics/i)).toBeInTheDocument();
 
@@ -166,7 +201,7 @@ describe("Resume Analyzer (M2)", () => {
       )
     );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     const input = screen.getByLabelText(/upload resume pdf/i) as HTMLInputElement;
     const file = new File(["%PDF-1.4 mock"], "sample_resume.pdf", {
       type: "application/pdf",
@@ -219,7 +254,7 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /load sample/i }));
     fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
     expect(await screen.findAllByText("60%")).not.toHaveLength(0);
@@ -286,7 +321,7 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /opportunity explorer/i }));
     fireEvent.click(screen.getByRole("button", { name: /rank demo opportunities/i }));
 
@@ -369,7 +404,7 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /mission control/i }));
     fireEvent.click(screen.getByRole("button", { name: /launch mission/i }));
 
@@ -450,7 +485,7 @@ describe("Resume Analyzer (M2)", () => {
       )
     );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /intelligence lab/i }));
     expect(await screen.findByText("hiretrack-synth-eval-v1.0")).toBeInTheDocument();
     expect(screen.getByText("96.08%")).toBeInTheDocument();
@@ -472,6 +507,7 @@ describe("Resume Analyzer (M2)", () => {
             target_roles: "AI Intern",
             preferred_location: "All",
             min_match_score: 50,
+            automation_mode: "review_first",
             updated_at: "2026-12-05T10:00:00Z",
           }),
           { status: 200 }
@@ -481,6 +517,7 @@ describe("Resume Analyzer (M2)", () => {
         new Response(
           JSON.stringify({
             new_notifications: 1,
+            auto_applied_count: 0,
             unread_count: 1,
             mode: "offline_fallback",
             notifications: [
@@ -505,14 +542,13 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /smart copilot/i }));
     fireEvent.click(screen.getByRole("button", { name: /save qualification profile/i }));
     expect(await screen.findByText(/qualification profile saved/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /run opportunity watcher scan/i }));
     expect(await screen.findByText(/new 80% match/i)).toBeInTheDocument();
-
     expect(screen.getByText(/aniket sharma — tailored resume draft/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /prepare interview/i }));
@@ -563,7 +599,7 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /interview coach/i }));
     fireEvent.click(screen.getByRole("button", { name: /generate interview prep/i }));
 
@@ -621,7 +657,7 @@ describe("Resume Analyzer (M2)", () => {
         )
       );
 
-    render(<App />);
+    render(<App initialTab="analyzer" />);
     fireEvent.click(screen.getByRole("button", { name: /smart copilot/i }));
     fireEvent.click(screen.getByRole("button", { name: /save qualification profile/i }));
     expect(await screen.findByText(/full autopilot auto-apply/i)).toBeInTheDocument();
