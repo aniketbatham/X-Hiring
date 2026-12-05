@@ -24,8 +24,8 @@
 		BB0000010000000000000004 /* ServerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerManager.swift; sourceTree = "<group>"; };
 		BB0000010000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BB0000010000000000000006 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		CC0000010000000000000001 /* HireTrack AI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "HireTrack AI.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		CC0000020000000000000001 /* HireTrackAI-iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "HireTrackAI-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC0000010000000000000001 /* X Hiring.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "X Hiring.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC0000020000000000000001 /* X Hiring.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "X Hiring.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -86,8 +86,8 @@
 		EE0000010000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				CC0000010000000000000001 /* HireTrack AI.app */,
-				CC0000020000000000000001 /* HireTrackAI-iOS.app */,
+				CC0000010000000000000001 /* X Hiring.app */,
+				CC0000020000000000000001 /* X Hiring.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -107,8 +107,8 @@
 			dependencies = (
 			);
 			name = "HireTrackAI-macOS";
-			productName = "HireTrack AI";
-			productReference = CC0000010000000000000001 /* HireTrack AI.app */;
+			productName = "X Hiring";
+			productReference = CC0000010000000000000001 /* X Hiring.app */;
 			productType = "com.apple.product-type.application";
 		};
 		FF0000020000000000000001 /* HireTrackAI-iOS */ = {
@@ -123,8 +123,8 @@
 			dependencies = (
 			);
 			name = "HireTrackAI-iOS";
-			productName = "HireTrackAI-iOS";
-			productReference = CC0000020000000000000001 /* HireTrackAI-iOS.app */;
+			productName = "X Hiring";
+			productReference = CC0000020000000000000001 /* X Hiring.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -221,7 +221,7 @@
 				INFOPLIST_FILE = macOS/Info.plist;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hiretrackai.mac;
-				PRODUCT_NAME = "HireTrack AI";
+				PRODUCT_NAME = "X Hiring";
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -236,7 +236,7 @@
 				INFOPLIST_FILE = macOS/Info.plist;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hiretrackai.mac;
-				PRODUCT_NAME = "HireTrack AI";
+				PRODUCT_NAME = "X Hiring";
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -250,7 +250,7 @@
 				INFOPLIST_FILE = iOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hiretrackai.ios;
-				PRODUCT_NAME = "HireTrack AI";
+				PRODUCT_NAME = "X Hiring";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -266,7 +266,7 @@
 				INFOPLIST_FILE = iOS/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hiretrackai.ios;
-				PRODUCT_NAME = "HireTrack AI";
+				PRODUCT_NAME = "X Hiring";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				TARGETED_DEVICE_FAMILY = "1,2";

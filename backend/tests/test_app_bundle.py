@@ -35,7 +35,7 @@ def test_root_and_pwa_assets_when_built() -> None:
         assert "text/html" in root_resp.headers.get("content-type", "")
         manifest_resp = client.get("/manifest.webmanifest")
         assert manifest_resp.status_code == 200
-        assert manifest_resp.json()["short_name"] == "HireTrack AI"
+        assert manifest_resp.json()["short_name"] == "X Hiring"
 
         sw_resp = client.get("/sw.js")
         assert sw_resp.status_code == 200

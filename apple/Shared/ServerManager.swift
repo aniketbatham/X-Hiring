@@ -13,7 +13,7 @@ final class ServerManager: ObservableObject {
     }
     @Published var isReady: Bool = false
     @Published var isChecking: Bool = false
-    @Published var statusMessage: String = "Connecting to HireTrack AI..."
+    @Published var statusMessage: String = "Connecting to X Hiring..."
     @Published var reloadToken: UUID = UUID()
 
     #if os(macOS)
@@ -85,7 +85,7 @@ final class ServerManager: ObservableObject {
 
         #if os(macOS)
         if isLocalhost(baseURL), startManagedBackendIfAvailable() {
-            statusMessage = "Starting local HireTrack AI backend..."
+            statusMessage = "Starting local X Hiring backend..."
             for _ in 0..<20 {
                 try? await Task.sleep(nanoseconds: 350_000_000)
                 if await pingHealth(baseURL: baseURL) {

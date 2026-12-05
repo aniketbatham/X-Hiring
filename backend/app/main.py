@@ -71,7 +71,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="HireTrack AI API",
+    title="X Hiring API",
     version="0.3.0",
     description="Local-first career intelligence backend.",
     lifespan=lifespan,
@@ -334,7 +334,7 @@ def serve_frontend_root():
         {
             "status": "ok",
             "service": "hiretrack-ai",
-            "message": "HireTrack AI API is running. Build frontend with 'npm run build' to serve the app on /.",
+            "message": "X Hiring API is running. Build frontend with 'npm run build' to serve the app on /.",
         }
     )
 

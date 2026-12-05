@@ -23,7 +23,7 @@ fi
 
 echo ""
 echo "============================================"
-echo "  HireTrack AI — Mac & Mobile App Server"
+echo "  X Hiring — Mac & Mobile App Server"
 echo "============================================"
 echo "  Mac App URL:     http://localhost:${PORT}"
 if [ -n "$LAN_IP" ]; then

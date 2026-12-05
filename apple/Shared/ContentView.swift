@@ -17,7 +17,7 @@ struct ContentView: View {
                             .font(.system(size: 46))
                             .foregroundStyle(.blue)
 
-                        Text("HireTrack AI")
+                        Text("X Hiring")
                             .font(.title2.bold())
 
                         Text(serverManager.statusMessage)
@@ -51,7 +51,7 @@ struct ContentView: View {
                 }
             }
             #if os(iOS)
-            .navigationTitle("HireTrack AI")
+            .navigationTitle("X Hiring")
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {

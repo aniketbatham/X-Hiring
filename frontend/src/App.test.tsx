@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
-describe("HireTrack AI Application", () => {
+describe("X Hiring Application", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });

@@ -23,8 +23,8 @@ interface OverviewDashboardProps {
 
 const FAQS = [
   {
-    q: "How does HireTrack AI match my skills without exaggerating my resume?",
-    a: "All coverage scores are computed deterministically by Python set and weight math (unique matched required skills / required skills * 100). If a job description has no recognized requirements, HireTrack returns insufficient_information instead of guessing.",
+    q: "How does X Hiring match my skills without exaggerating my resume?",
+    a: "All coverage scores are computed deterministically by Python set and weight math (unique matched required skills / required skills * 100). If a job description has no recognized requirements, X Hiring returns insufficient_information instead of guessing.",
   },
   {
     q: "What does Startup Autopilot automate for me?",
@@ -35,7 +35,7 @@ const FAQS = [
     a: "For every matched or applied company, the coach generates technical questions covering both your strengths and skill gaps, concise concept boosters, and STAR communication scripts to build real interview confidence.",
   },
   {
-    q: "Does HireTrack AI store my raw PDF resume or share API keys?",
+    q: "Does X Hiring store my raw PDF resume or share API keys?",
     a: "No. Uploaded PDFs are parsed strictly in memory (<= 5 MB, <= 20 pages) and discarded immediately. Raw resumes are never persisted in SQLite, and offline deterministic fallbacks work even with AI_ENABLED=false.",
   },
 ];
@@ -43,7 +43,7 @@ const FAQS = [
 const TESTIMONIALS = [
   {
     quote:
-      "HireTrack Autopilot matched my Python and SQL projects to five internships and tailored a clean resume for each role in seconds.",
+      "X Hiring Autopilot matched my Python and SQL projects to five internships and tailored a clean resume for each role in seconds.",
     author: "Aarav Mehta",
     role: "Final-Year B.Tech CS Student",
   },
@@ -138,7 +138,7 @@ export function OverviewDashboard({
           Automate Your Career Search &amp; Interview Readiness
         </h2>
         <p>
-          Set your qualifications once. HireTrack AI matches top roles deterministically, tailors ATS-ready resumes, tracks every application, and coaches your technical &amp; communication confidence.
+          Set your qualifications once. X Hiring matches top roles deterministically, tailors ATS-ready resumes, tracks every application, and coaches your technical &amp; communication confidence.
         </p>
 
         <div className="hero-ctas">
@@ -219,7 +219,7 @@ export function OverviewDashboard({
                 width="100%"
                 style={{ maxWidth: "360px" }}
                 role="img"
-                aria-label="HireTrack career pipeline graphic"
+                aria-label="X Hiring career pipeline graphic"
               >
                 <rect x="20" y="22" width="210" height="175" rx="18" fill="#1e1b4b" stroke="rgba(255,255,255,0.22)" />
                 <rect x="38" y="42" width="90" height="12" rx="6" fill="#facc15" />
@@ -432,7 +432,7 @@ export function OverviewDashboard({
       <section aria-labelledby="impact-statement-heading">
         <div className="section-head">
           <h3 id="impact-statement-heading">
-            HireTrack&apos;s Deterministic Engine Analyzes Career Data in Real-Time, Delivering Actionable Skill Insights &amp; Confidence
+            X Hiring&apos;s Deterministic Engine Analyzes Career Data in Real-Time, Delivering Actionable Skill Insights &amp; Confidence
           </h3>
         </div>
 
@@ -585,7 +585,7 @@ export function OverviewDashboard({
       </section>
 
       <footer className="site-footer">
-        <strong>HireTrack AI · Career Autopilot Studio</strong>
+        <strong>X Hiring · Career Autopilot Studio</strong>
         <span>Deterministic Coverage · Local SQLite · Offline-First AI</span>
       </footer>
     </div>

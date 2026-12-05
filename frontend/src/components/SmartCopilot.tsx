@@ -35,7 +35,7 @@ export function SmartCopilot({
     "Python, SQL, FastAPI, Machine Learning, Git, Excel"
   );
   const [projectsSummary, setProjectsSummary] = useState(
-    "Built HireTrack AI career intelligence platform with FastAPI, SQLite, and React."
+    "Built X Hiring career intelligence platform with FastAPI, SQLite, and React."
   );
   const [targetRoles, setTargetRoles] = useState(
     "AI Engineer Intern, Junior Data Analyst, Backend Intern"

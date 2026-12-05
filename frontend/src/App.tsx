@@ -183,7 +183,7 @@ export function App({ initialTab = "overview" }: AppProps) {
             onClick={() => setActiveTab("overview")}
           >
             <span className="brand-dot" aria-hidden="true" />
-            <span>HireTrack AI</span>
+            <span>X Hiring</span>
           </button>
 
           <nav className="nav-tabs" aria-label="Primary navigation">
