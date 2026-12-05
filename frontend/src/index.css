@@ -124,6 +124,51 @@ h1, h2, h3, h4 {
   background: linear-gradient(135deg, var(--primary) 0%, var(--accent-pink) 100%);
 }
 
+.brand-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.25rem;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--accent-pink) 100%);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 0.95rem;
+  line-height: 1;
+  transform-origin: center;
+  transition: transform 0.2s ease;
+}
+
+.brand-wordmark:hover .brand-x:not(.is-brand-animating) {
+  transform: scale(1.08);
+}
+
+.brand-x.is-brand-animating {
+  animation: xBrandZoomRotate 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes xBrandZoomRotate {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  38% {
+    transform: scale(1.36) rotate(95deg);
+  }
+  72% {
+    transform: scale(1.22) rotate(180deg);
+  }
+  100% {
+    transform: scale(1) rotate(180deg);
+  }
+}
+
+.brand-hiring-text {
+  display: inline-block;
+  margin-left: -0.15rem;
+}
+
 .nav-tabs {
   display: flex;
   align-items: center;

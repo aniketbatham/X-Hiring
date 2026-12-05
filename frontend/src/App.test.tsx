@@ -53,6 +53,13 @@ describe("X Hiring Application", () => {
     expect(screen.getByText(/05 \/ 05/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
     expect(screen.getByText(/01 \/ 05/i)).toBeInTheDocument();
+
+    // Clicking the top X Hiring brand triggers the 180deg zoom-rotate animation on X
+    const brandBtn = screen.getByRole("button", { name: /^x hiring$/i });
+    const brandX = brandBtn.querySelector(".brand-x");
+    expect(brandX).not.toHaveClass("is-brand-animating");
+    fireEvent.click(brandBtn);
+    expect(brandBtn.querySelector(".brand-x")).toHaveClass("is-brand-animating");
   });
 
   it("validates empty input before calling /api/match", async () => {

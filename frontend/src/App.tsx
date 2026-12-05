@@ -60,6 +60,7 @@ function parseWeightInput(raw: string): Record<string, number> {
 
 export function App({ initialTab = "overview" }: AppProps) {
   const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
+  const [brandSpinKey, setBrandSpinKey] = useState<number>(0);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
   const [interviewSeed, setInterviewSeed] = useState<InterviewSeed | null>(null);
@@ -225,10 +226,19 @@ export function App({ initialTab = "overview" }: AppProps) {
           <button
             type="button"
             className="brand-wordmark"
-            onClick={() => setActiveTab("overview")}
+            aria-label="X Hiring"
+            onClick={() => {
+              setBrandSpinKey((prev) => prev + 1);
+              setActiveTab("overview");
+            }}
           >
-            <span className="brand-dot" aria-hidden="true" />
-            <span>X Hiring</span>
+            <span
+              key={brandSpinKey}
+              className={`brand-x${brandSpinKey > 0 ? " is-brand-animating" : ""}`}
+            >
+              X
+            </span>
+            <span className="brand-hiring-text">Hiring</span>
           </button>
 
           <nav className="nav-tabs" aria-label="Primary navigation">
