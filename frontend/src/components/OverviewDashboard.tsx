@@ -113,6 +113,8 @@ export function OverviewDashboard({
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeCardIdx, setActiveCardIdx] = useState<number>(0);
   const [flipTick, setFlipTick] = useState<number>(0);
+  const [skillCardFlipped, setSkillCardFlipped] = useState<boolean>(false);
+  const [readinessCardFlipped, setReadinessCardFlipped] = useState<boolean>(false);
   const [snakeOffset, setSnakeOffset] = useState<number>(0);
   const [snakeLoopWidth, setSnakeLoopWidth] = useState<number>(1140);
   const [snakePaused, setSnakePaused] = useState<boolean>(false);
@@ -639,147 +641,292 @@ export function OverviewDashboard({
         </div>
 
         <div className="bento-grid">
-          <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-              <h4 style={{ margin: 0, fontSize: "1.1rem" }}>
-                {analyticsTab === "skills" ? "Skill Coverage & Readiness" : "Tracked Pipeline Metrics"}
-              </h4>
-              <div style={{ display: "flex", gap: "0.35rem" }}>
-                <button
-                  type="button"
-                  className="nav-tab"
-                  style={{
-                    background: analyticsTab === "skills" ? "var(--primary)" : "var(--surface-muted)",
-                    color: analyticsTab === "skills" ? "#ffffff" : "var(--text-muted)",
-                  }}
-                  onClick={() => setAnalyticsTab("skills")}
-                >
-                  By Skill
-                </button>
-                <button
-                  type="button"
-                  className="nav-tab"
-                  style={{
-                    background: analyticsTab === "pipeline" ? "var(--primary)" : "var(--surface-muted)",
-                    color: analyticsTab === "pipeline" ? "#ffffff" : "var(--text-muted)",
-                  }}
-                  onClick={() => setAnalyticsTab("pipeline")}
-                >
-                  Pipeline
-                </button>
-              </div>
-            </div>
+          {/* Box 1: Individual 3D Flippable Skill Coverage Card */}
+          <div
+            className="flip-box-scene"
+            data-testid="insights-flip-card-1"
+            role="button"
+            tabIndex={0}
+            aria-pressed={skillCardFlipped}
+            aria-label="Flip Skill Coverage & Readiness card"
+            onClick={() => setSkillCardFlipped((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setSkillCardFlipped((prev) => !prev);
+              }
+            }}
+          >
+            <div className={`flip-box-inner${skillCardFlipped ? " is-flipped" : ""}`}>
+              <div className="card flip-box-face flip-box-front">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                  <h4 style={{ margin: 0, fontSize: "1.1rem" }}>
+                    {analyticsTab === "skills" ? "Skill Coverage & Readiness" : "Tracked Pipeline Metrics"}
+                  </h4>
+                  <div style={{ display: "flex", gap: "0.35rem", alignItems: "center", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="nav-tab"
+                      style={{
+                        background: analyticsTab === "skills" ? "var(--primary)" : "var(--surface-muted)",
+                        color: analyticsTab === "skills" ? "#ffffff" : "var(--text-muted)",
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setAnalyticsTab("skills");
+                      }}
+                    >
+                      By Skill
+                    </button>
+                    <button
+                      type="button"
+                      className="nav-tab"
+                      style={{
+                        background: analyticsTab === "pipeline" ? "var(--primary)" : "var(--surface-muted)",
+                        color: analyticsTab === "pipeline" ? "#ffffff" : "var(--text-muted)",
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setAnalyticsTab("pipeline");
+                      }}
+                    >
+                      Pipeline
+                    </button>
+                    <span className="flip-hint-pill">Flip ↻</span>
+                  </div>
+                </div>
 
-            <div style={{ display: "grid", gap: "0.75rem", marginTop: "1.15rem" }}>
-              {analyticsTab === "skills" ? (
-                <>
-                  <span className="muted" style={{ fontSize: "0.78rem" }}>
-                    Sample candidate readiness template (run Resume Analyzer for live match %)
-                  </span>
-                  {[
-                    { label: "Python & Backend (Sample)", pct: 92, color: "#f472b6" },
-                    { label: "SQL & Data Modeling (Sample)", pct: 86, color: "#fb7185" },
-                    { label: "FastAPI & REST APIs (Sample)", pct: 80, color: "#a855f7" },
-                    { label: "Docker & Cloud Basics (Sample)", pct: 64, color: "#fb923c" },
-                    { label: "Interview STAR Framing (Sample)", pct: 78, color: "#facc15" },
-                  ].map((bar) => (
-                    <div key={bar.label}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", marginBottom: "0.25rem" }}>
-                        <span>{bar.label}</span>
-                        <strong>{bar.pct}%</strong>
-                      </div>
-                      <div className="progress-track">
-                        <div
-                          style={{
-                            width: `${bar.pct}%`,
-                            height: "100%",
-                            background: bar.color,
-                            borderRadius: "999px",
-                          }}
-                        />
-                      </div>
+                <div style={{ display: "grid", gap: "0.75rem", marginTop: "1.15rem" }}>
+                  {analyticsTab === "skills" ? (
+                    <>
+                      <span className="muted" style={{ fontSize: "0.78rem" }}>
+                        Sample candidate readiness template (run Resume Analyzer for live match %)
+                      </span>
+                      {[
+                        { label: "Python & Backend (Sample)", pct: 92, color: "#f472b6" },
+                        { label: "SQL & Data Modeling (Sample)", pct: 86, color: "#fb7185" },
+                        { label: "FastAPI & REST APIs (Sample)", pct: 80, color: "#a855f7" },
+                        { label: "Docker & Cloud Basics (Sample)", pct: 64, color: "#fb923c" },
+                        { label: "Interview STAR Framing (Sample)", pct: 78, color: "#facc15" },
+                      ].map((bar) => (
+                        <div key={bar.label}>
+                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", marginBottom: "0.25rem" }}>
+                            <span>{bar.label}</span>
+                            <strong>{bar.pct}%</strong>
+                          </div>
+                          <div className="progress-track">
+                            <div
+                              style={{
+                                width: `${bar.pct}%`,
+                                height: "100%",
+                                background: bar.color,
+                                borderRadius: "999px",
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      <span className="muted" style={{ fontSize: "0.78rem" }}>
+                        Live SQLite Application Tracker counts (Total: {totalApps})
+                      </span>
+                      {[
+                        { stage: "Saved", color: "#a855f7" },
+                        { stage: "Applied", color: "#2563eb" },
+                        { stage: "Interviewing", color: "#facc15" },
+                        { stage: "Offer", color: "#10b981" },
+                        { stage: "Rejected", color: "#f43f8e" },
+                      ].map(({ stage, color }) => {
+                        const count = byStatus[stage] ?? 0;
+                        const pct = totalApps > 0 ? Math.round((count / totalApps) * 100) : 0;
+                        return (
+                          <div key={stage}>
+                            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", marginBottom: "0.25rem" }}>
+                              <span>{stage}</span>
+                              <strong>{count} ({pct}%)</strong>
+                            </div>
+                            <div className="progress-track">
+                              <div
+                                style={{
+                                  width: `${pct}%`,
+                                  height: "100%",
+                                  background: color,
+                                  borderRadius: "999px",
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="card flip-box-face flip-box-back">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                  <h4 style={{ margin: 0, fontSize: "1.1rem" }}>Transparent Match Scoring</h4>
+                  <span className="flip-hint-pill">Flip Back ↺</span>
+                </div>
+                <p className="muted" style={{ margin: "0.35rem 0 0.9rem", fontSize: "0.84rem" }}>
+                  Exact skill coverage computed deterministically — zero fabricated scores.
+                </p>
+                <div className="flip-minimal-list">
+                  <div className="flip-minimal-row">
+                    <span className="flip-minimal-dot" style={{ background: "#6d28d9" }} />
+                    <div>
+                      <strong>Weighted Skill Priority</strong>
+                      <p className="muted">See which missing skills impact your shortlist chances most.</p>
                     </div>
-                  ))}
-                </>
-              ) : (
-                <>
-                  <span className="muted" style={{ fontSize: "0.78rem" }}>
-                    Live SQLite Application Tracker counts (Total: {totalApps})
-                  </span>
-                  {[
-                    { stage: "Saved", color: "#a855f7" },
-                    { stage: "Applied", color: "#2563eb" },
-                    { stage: "Interviewing", color: "#facc15" },
-                    { stage: "Offer", color: "#10b981" },
-                    { stage: "Rejected", color: "#f43f8e" },
-                  ].map(({ stage, color }) => {
-                    const count = byStatus[stage] ?? 0;
-                    const pct = totalApps > 0 ? Math.round((count / totalApps) * 100) : 0;
-                    return (
-                      <div key={stage}>
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", marginBottom: "0.25rem" }}>
-                          <span>{stage}</span>
-                          <strong>{count} ({pct}%)</strong>
-                        </div>
-                        <div className="progress-track">
-                          <div
-                            style={{
-                              width: `${pct}%`,
-                              height: "100%",
-                              background: color,
-                              borderRadius: "999px",
-                            }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </>
-              )}
+                  </div>
+                  <div className="flip-minimal-row">
+                    <span className="flip-minimal-dot" style={{ background: "#f43f8e" }} />
+                    <div>
+                      <strong>Honest Gap Detection</strong>
+                      <p className="muted">Unclear job descriptions flag insufficient info instead of guessing.</p>
+                    </div>
+                  </div>
+                  <div className="flip-minimal-row">
+                    <span className="flip-minimal-dot" style={{ background: "#facc15" }} />
+                    <div>
+                      <strong>Instant PDF &amp; Text Sync</strong>
+                      <p className="muted">Test any resume draft against target roles in seconds.</p>
+                    </div>
+                  </div>
+                </div>
+                <div style={{ marginTop: "auto", paddingTop: "0.95rem" }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigate("analyzer");
+                    }}
+                  >
+                    Open Resume Analyzer &rarr;
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-              <h4 style={{ margin: 0, fontSize: "1.1rem" }}>Optimizing Hiring Readiness</h4>
-              <span className="pill pill-accent">Live Metrics</span>
-            </div>
-
-            <div className="metric-pair">
-              <div className="metric-yellow">
-                <div style={{ fontSize: "0.78rem", fontWeight: 600 }}>Context-Aware F1</div>
-                <div className="metric-big-num">{contextF1}</div>
-                <div style={{ fontSize: "0.75rem" }}>vs {baselineF1} baseline</div>
-              </div>
-              <div className="metric-pink">
-                <div style={{ fontSize: "0.78rem", fontWeight: 600 }}>Tracked / Alerts</div>
-                <div className="metric-big-num">
-                  {totalApps} / {unreadAlerts}
+          {/* Box 2: Individual 3D Flippable Hiring Readiness Card */}
+          <div
+            className="flip-box-scene"
+            data-testid="insights-flip-card-2"
+            role="button"
+            tabIndex={0}
+            aria-pressed={readinessCardFlipped}
+            aria-label="Flip Optimizing Hiring Readiness card"
+            onClick={() => setReadinessCardFlipped((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setReadinessCardFlipped((prev) => !prev);
+              }
+            }}
+          >
+            <div className={`flip-box-inner${readinessCardFlipped ? " is-flipped" : ""}`}>
+              <div className="card flip-box-face flip-box-front">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                  <h4 style={{ margin: 0, fontSize: "1.1rem" }}>Optimizing Hiring Readiness</h4>
+                  <div style={{ display: "flex", gap: "0.35rem", alignItems: "center" }}>
+                    <span className="pill pill-accent">Live Metrics</span>
+                    <span className="flip-hint-pill">Flip ↻</span>
+                  </div>
                 </div>
-                <div style={{ fontSize: "0.75rem" }}>SQLite persisted</div>
+
+                <div className="metric-pair">
+                  <div className="metric-yellow">
+                    <div style={{ fontSize: "0.78rem", fontWeight: 600 }}>Context-Aware F1</div>
+                    <div className="metric-big-num">{contextF1}</div>
+                    <div style={{ fontSize: "0.75rem" }}>vs {baselineF1} baseline</div>
+                  </div>
+                  <div className="metric-pink">
+                    <div style={{ fontSize: "0.78rem", fontWeight: 600 }}>Tracked / Alerts</div>
+                    <div className="metric-big-num">
+                      {totalApps} / {unreadAlerts}
+                    </div>
+                    <div style={{ fontSize: "0.75rem" }}>SQLite persisted</div>
+                  </div>
+                </div>
+
+                <svg viewBox="0 0 360 110" width="100%" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="trendGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#f43f8e" />
+                      <stop offset="100%" stopColor="#6d28d9" />
+                    </linearGradient>
+                  </defs>
+                  <line x1="12" y1="92" x2="348" y2="92" stroke="var(--border)" strokeWidth="1" />
+                  <polyline
+                    fill="none"
+                    stroke="url(#trendGrad)"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points="18,78 88,68 158,76 226,45 295,30 342,16"
+                  />
+                  <circle cx="158" cy="76" r="5" fill="#f43f8e" />
+                  <circle cx="226" cy="45" r="5" fill="#7c3aed" />
+                  <circle cx="342" cy="16" r="6" fill="#10b981" />
+                </svg>
+              </div>
+
+              <div className="card flip-box-face flip-box-back">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                  <h4 style={{ margin: 0, fontSize: "1.1rem" }}>End-to-End Hiring Autopilot</h4>
+                  <span className="flip-hint-pill">Flip Back ↺</span>
+                </div>
+                <p className="muted" style={{ margin: "0.35rem 0 0.9rem", fontSize: "0.84rem" }}>
+                  Save your qualifications once — X Hiring handles matching, tailored resumes, and interview prep.
+                </p>
+
+                <div className="metric-pair" style={{ margin: "0 0 0.9rem" }}>
+                  <div className="flip-soft-box flip-soft-yellow">
+                    <strong>Tailored Resumes</strong>
+                    <p>Clean ATS-ready drafts built strictly from your verified skills.</p>
+                  </div>
+                  <div className="flip-soft-box flip-soft-pink">
+                    <strong>Interview Coach</strong>
+                    <p>Company-specific technical Q&amp;A, STAR scripts, and confidence prep.</p>
+                  </div>
+                </div>
+
+                <div className="flip-minimal-row" style={{ marginBottom: "0.4rem" }}>
+                  <span className="flip-minimal-dot" style={{ background: "#10b981" }} />
+                  <div>
+                    <strong>Context-Aware Accuracy ({contextF1} F1)</strong>
+                    <p className="muted">Filters out negated skills cleanly while tracking every application.</p>
+                  </div>
+                </div>
+
+                <div style={{ marginTop: "auto", paddingTop: "0.85rem", display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigate("copilot");
+                    }}
+                  >
+                    Launch Autopilot &rarr;
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigate("lab");
+                    }}
+                  >
+                    Inspect F1 Lab
+                  </button>
+                </div>
               </div>
             </div>
-
-            <svg viewBox="0 0 360 110" width="100%" aria-hidden="true">
-              <defs>
-                <linearGradient id="trendGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#f43f8e" />
-                  <stop offset="100%" stopColor="#6d28d9" />
-                </linearGradient>
-              </defs>
-              <line x1="12" y1="92" x2="348" y2="92" stroke="var(--border)" strokeWidth="1" />
-              <polyline
-                fill="none"
-                stroke="url(#trendGrad)"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points="18,78 88,68 158,76 226,45 295,30 342,16"
-              />
-              <circle cx="158" cy="76" r="5" fill="#f43f8e" />
-              <circle cx="226" cy="45" r="5" fill="#7c3aed" />
-              <circle cx="342" cy="16" r="6" fill="#10b981" />
-            </svg>
           </div>
         </div>
       </section>

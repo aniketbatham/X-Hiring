@@ -72,6 +72,19 @@ describe("X Hiring Application", () => {
     fireEvent.click(screen.getByRole("button", { name: /scroll snake backward/i }));
     expect(topRow.style.transform).toBe("translate3d(-0px, 0, 0)");
     expect(bottomRow.style.transform).toBe("translate3d(-1140px, 0, 0)");
+
+    // Individual 3D flippable Insights cards flip independently on click
+    const card1 = screen.getByTestId("insights-flip-card-1");
+    const card2 = screen.getByTestId("insights-flip-card-2");
+    expect(card1).toHaveAttribute("aria-pressed", "false");
+    expect(card2).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(card1);
+    expect(card1).toHaveAttribute("aria-pressed", "true");
+    expect(card2).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(card2);
+    expect(card2).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/transparent match scoring/i)).toBeInTheDocument();
+    expect(screen.getByText(/end-to-end hiring autopilot/i)).toBeInTheDocument();
   });
 
   it("validates empty input before calling /api/match", async () => {

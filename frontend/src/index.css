@@ -448,6 +448,136 @@ h1, h2, h3, h4 {
   min-width: 0;
 }
 
+/* Individual 3D Flippable Insights Boxes */
+.flip-box-scene {
+  perspective: 1200px;
+  cursor: pointer;
+  outline: none;
+}
+
+.flip-box-scene:focus-visible {
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.35);
+  border-radius: 22px;
+}
+
+.flip-box-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-box-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-box-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.flip-box-front {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.flip-box-scene:hover .flip-box-front {
+  border-color: var(--primary);
+  box-shadow: 0 14px 32px rgba(109, 40, 217, 0.12);
+}
+
+.flip-box-back {
+  transform: rotateY(180deg);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.flip-box-scene:hover .flip-box-back {
+  border-color: var(--primary);
+  box-shadow: 0 14px 32px rgba(109, 40, 217, 0.12);
+}
+
+.flip-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--primary-soft);
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.flip-minimal-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.flip-minimal-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.62rem 0.8rem;
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+
+.flip-minimal-row strong {
+  display: block;
+  font-size: 0.86rem;
+  line-height: 1.25;
+}
+
+.flip-minimal-row p {
+  margin: 0.16rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.flip-minimal-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  margin-top: 0.3rem;
+  flex-shrink: 0;
+}
+
+.flip-soft-box {
+  border-radius: 14px;
+  padding: 0.85rem 0.95rem;
+}
+
+.flip-soft-box strong {
+  display: block;
+  font-size: 0.88rem;
+  margin-bottom: 0.25rem;
+}
+
+.flip-soft-box p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.38;
+}
+
+.flip-soft-yellow {
+  background: #fef9c3;
+  color: #0f172a;
+}
+
+.flip-soft-pink {
+  background: #fce7f3;
+  color: #0f172a;
+}
+
 .metric-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
