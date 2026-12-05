@@ -34,3 +34,8 @@ backend/uploads/
 tmp/
 *.log
 .DS_Store
+
+# Xcode build artifacts
+apple/build/
+apple/DerivedData/
+*.xcuserdata/

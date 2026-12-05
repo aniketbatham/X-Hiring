@@ -82,3 +82,11 @@
 ## Post-M10 Upgrade — Gemini SDK 3.7.0 Interactions API & Mac/Mobile App Packaging
 - **Status:** Completed
 - **Artifacts created/updated:** `backend/requirements.txt` (`google-genai>=3.5.0`, `3.7.0`), `backend/app/services/gemini_client.py`, `backend/app/main.py` (`/api/*` middleware + static `frontend/dist` + PWA), `frontend/public/*`, `scripts/start_app.sh`, `scripts/install_mac_app.sh`, `Launch HireTrack AI.command`, `backend/tests/test_app_bundle.py`.
+- **Verification:** `cd frontend && npm test && npm run build` -> `13 passed`, `vite build` (`301ms`); `cd backend && .venv/bin/python -m pytest -q` -> `37 passed, 1 warning in 0.42s`.
+
+## Native Xcode Multiplatform App (macOS + iOS)
+- **Status:** Completed
+- **Artifacts created/updated:** `apple/HireTrackAI.xcodeproj/project.pbxproj`, `apple/HireTrackAI.xcodeproj/xcshareddata/xcschemes/HireTrackAI-macOS.xcscheme`, `apple/HireTrackAI.xcodeproj/xcshareddata/xcschemes/HireTrackAI-iOS.xcscheme`, `apple/Shared/HireTrackAIApp.swift`, `apple/Shared/ContentView.swift`, `apple/Shared/WebView.swift`, `apple/Shared/ServerManager.swift`, `apple/macOS/Info.plist`, `apple/iOS/Info.plist`, `scripts/install_mac_app.sh`, `.gitignore`.
+- **Verification:**
+  - `xcodebuild -project apple/HireTrackAI.xcodeproj -scheme HireTrackAI-macOS -configuration Release build` -> `** BUILD SUCCEEDED **`
+  - `xcodebuild -project apple/HireTrackAI.xcodeproj -scheme HireTrackAI-iOS -configuration Debug -destination 'generic/platform=iOS Simulator' build` -> `** BUILD SUCCEEDED **`

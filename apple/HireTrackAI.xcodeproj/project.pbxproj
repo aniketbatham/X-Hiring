@@ -1,0 +1,309 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA0000010000000000000001 /* HireTrackAIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000000001 /* HireTrackAIApp.swift */; };
+		AA0000010000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000000002 /* ContentView.swift */; };
+		AA0000010000000000000003 /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000000003 /* WebView.swift */; };
+		AA0000010000000000000004 /* ServerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000000004 /* ServerManager.swift */; };
+		AA0000020000000000000001 /* HireTrackAIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000000001 /* HireTrackAIApp.swift */; };
+		AA0000020000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000000002 /* ContentView.swift */; };
+		AA0000020000000000000003 /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000000003 /* WebView.swift */; };
+		AA0000020000000000000004 /* ServerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000000004 /* ServerManager.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		BB0000010000000000000001 /* HireTrackAIApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HireTrackAIApp.swift; sourceTree = "<group>"; };
+		BB0000010000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		BB0000010000000000000003 /* WebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebView.swift; sourceTree = "<group>"; };
+		BB0000010000000000000004 /* ServerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerManager.swift; sourceTree = "<group>"; };
+		BB0000010000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BB0000010000000000000006 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CC0000010000000000000001 /* HireTrack AI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "HireTrack AI.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC0000020000000000000001 /* HireTrackAI-iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "HireTrackAI-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		DD0000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		EE0000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				EE0000010000000000000002 /* Shared */,
+				EE0000010000000000000003 /* macOS */,
+				EE0000010000000000000004 /* iOS */,
+				EE0000010000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		EE0000010000000000000002 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000010000000000000001 /* HireTrackAIApp.swift */,
+				BB0000010000000000000002 /* ContentView.swift */,
+				BB0000010000000000000003 /* WebView.swift */,
+				BB0000010000000000000004 /* ServerManager.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		EE0000010000000000000003 /* macOS */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000010000000000000005 /* Info.plist */,
+			);
+			path = macOS;
+			sourceTree = "<group>";
+		};
+		EE0000010000000000000004 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000010000000000000006 /* Info.plist */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		EE0000010000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CC0000010000000000000001 /* HireTrack AI.app */,
+				CC0000020000000000000001 /* HireTrackAI-iOS.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		FF0000010000000000000001 /* HireTrackAI-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 110000010000000000000001 /* Build configuration list for PBXNativeTarget "HireTrackAI-macOS" */;
+			buildPhases = (
+				220000010000000000000001 /* Sources */,
+				DD0000010000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "HireTrackAI-macOS";
+			productName = "HireTrack AI";
+			productReference = CC0000010000000000000001 /* HireTrack AI.app */;
+			productType = "com.apple.product-type.application";
+		};
+		FF0000020000000000000001 /* HireTrackAI-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 110000020000000000000001 /* Build configuration list for PBXNativeTarget "HireTrackAI-iOS" */;
+			buildPhases = (
+				220000020000000000000001 /* Sources */,
+				DD0000020000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "HireTrackAI-iOS";
+			productName = "HireTrackAI-iOS";
+			productReference = CC0000020000000000000001 /* HireTrackAI-iOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		330000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 110000000000000000000001 /* Build configuration list for PBXProject "HireTrackAI" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = EE0000010000000000000001;
+			productRefGroup = EE0000010000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FF0000010000000000000001 /* HireTrackAI-macOS */,
+				FF0000020000000000000001 /* HireTrackAI-iOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		220000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000010000000000000001 /* HireTrackAIApp.swift in Sources */,
+				AA0000010000000000000002 /* ContentView.swift in Sources */,
+				AA0000010000000000000003 /* WebView.swift in Sources */,
+				AA0000010000000000000004 /* ServerManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		220000020000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000020000000000000001 /* HireTrackAIApp.swift in Sources */,
+				AA0000020000000000000002 /* ContentView.swift in Sources */,
+				AA0000020000000000000003 /* WebView.swift in Sources */,
+				AA0000020000000000000004 /* ServerManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		440000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		440000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		440000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = macOS/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hiretrackai.mac;
+				PRODUCT_NAME = "HireTrack AI";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		440000010000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = macOS/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hiretrackai.mac;
+				PRODUCT_NAME = "HireTrack AI";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		440000020000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hiretrackai.ios;
+				PRODUCT_NAME = "HireTrack AI";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		440000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hiretrackai.ios;
+				PRODUCT_NAME = "HireTrack AI";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		110000000000000000000001 /* Build configuration list for PBXProject "HireTrackAI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				440000000000000000000001 /* Debug */,
+				440000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		110000010000000000000001 /* Build configuration list for PBXNativeTarget "HireTrackAI-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				440000010000000000000001 /* Debug */,
+				440000010000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		110000020000000000000001 /* Build configuration list for PBXNativeTarget "HireTrackAI-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				440000020000000000000001 /* Debug */,
+				440000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 330000010000000000000001 /* Project object */;
+}
