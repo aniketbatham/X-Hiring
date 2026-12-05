@@ -11,3 +11,9 @@
 - **Artifacts created:** `backend/requirements.txt`, `backend/app/main.py`, `backend/app/config.py`, `backend/app/schemas.py`, `backend/app/services/skills.py`, `backend/app/services/matcher.py`, `backend/tests/test_matching.py`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `8 passed` (3/5=60%, duplicates/case/aliases, zero/full overlap, empty recognized requirements returning `null`/`insufficient_information`, invalid input `422`, boundary awareness including sentence-ending punctuation).
 - **Next step:** M2 — React + TypeScript + Vite frontend with `/api` proxy and Vitest.
+
+## M2 — Frontend & API Integration
+- **Status:** Completed
+- **Artifacts created:** `frontend/package.json`, `frontend/package-lock.json`, `frontend/vite.config.ts`, `frontend/tsconfig.json`, `frontend/index.html`, `frontend/src/main.tsx`, `frontend/src/App.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/index.css`, `frontend/src/setupTests.ts`, `frontend/src/App.test.tsx`.
+- **Verification:** `npm --prefix frontend test` -> `3 passed` (validation, `/api/match` score/skill pills, `insufficient_information` + error state); `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded in 255ms.
+- **Next step:** M3 — Persistent SQLite application tracking (`GET/POST /applications`, `PATCH/DELETE /applications/{id}`) and React Application Tracker view.
