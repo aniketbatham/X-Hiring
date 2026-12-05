@@ -27,7 +27,7 @@ class Settings:
     ai_timeout_seconds: float
     gemini_api_key: str | None
     openrouter_api_key: str | None = None
-    openrouter_model: str = "google/gemini-4-neon"
+    openrouter_model: str = "openrouter/free"
 
 
 def _parse_bool(value: str | None, default: bool = False) -> bool:
@@ -69,6 +69,6 @@ def get_settings() -> Settings:
         ai_timeout_seconds=timeout,
         gemini_api_key=raw_gemini_key,
         openrouter_api_key=raw_openrouter_key,
-        openrouter_model=os.getenv("OPENROUTER_MODEL", "google/gemini-4-neon").strip()
-        or "google/gemini-4-neon",
+        openrouter_model=os.getenv("OPENROUTER_MODEL", "openrouter/free").strip()
+        or "openrouter/free",
     )

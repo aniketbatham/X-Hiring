@@ -85,6 +85,10 @@ def _strip_json_fences(raw_text: str) -> str:
         if lines and lines[-1].strip() == "```":
             lines = lines[:-1]
         text = "\n".join(lines).strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        return text[start : end + 1]
     return text
 
 
@@ -130,12 +134,12 @@ def _call_openrouter_structured(
                         {"role": "user", "content": prompt},
                     ],
                     "response_format": {"type": "json_object"},
-                    "max_tokens": 1800,
+                    "max_tokens": 1400,
                 },
                 timeout=max(2.0, per_call_sec),
             )
-            if resp.status_code in {400, 401, 403, 404, 422}:
-                last_reason = "invalid OpenRouter credentials or unsupported model"
+            if resp.status_code in {400, 401, 402, 403, 404, 422}:
+                last_reason = f"OpenRouter HTTP {resp.status_code}"
                 break
             if resp.status_code in {408, 429, 500, 502, 503, 504}:
                 if attempt == 0 and (effective_deadline - time.monotonic()) >= 1.5:
