@@ -9,7 +9,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_DB_PATH = BASE_DIR / "data" / "hiretrack.db"
+DEFAULT_DB_PATH = (
+    Path("/tmp/hiretrack.db")
+    if os.getenv("VERCEL")
+    else BASE_DIR / "data" / "hiretrack.db"
+)
 
 
 @dataclass(frozen=True)
@@ -37,7 +41,12 @@ def get_settings() -> Settings:
         load_dotenv(env_file, override=False)
 
     raw_db = os.getenv("HIRETRACK_DB_PATH")
-    db_path = Path(raw_db) if raw_db else DEFAULT_DB_PATH
+    if raw_db:
+        db_path = Path(raw_db)
+    elif os.getenv("VERCEL"):
+        db_path = Path("/tmp/hiretrack.db")
+    else:
+        db_path = DEFAULT_DB_PATH
     timeout_raw = os.getenv("AI_TIMEOUT_SECONDS", "10")
     try:
         timeout = max(1.0, float(timeout_raw))

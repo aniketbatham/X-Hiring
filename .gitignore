@@ -39,3 +39,6 @@ tmp/
 apple/build/
 apple/DerivedData/
 *.xcuserdata/
+
+# Vercel local state
+.vercel/
