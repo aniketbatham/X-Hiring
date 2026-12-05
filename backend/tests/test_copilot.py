@@ -99,3 +99,63 @@ def test_interview_prep_offline_covers_technical_knowledge_and_confidence(
         assert len(data["knowledge_boosters"]) >= 4
         assert len(data["communication_tips"]) >= 3
         assert len(data["confidence_checklist"]) >= 3
+
+
+def test_interview_prep_gemini_interactions_mocked() -> None:
+    import json
+    from types import SimpleNamespace
+    from app.config import Settings
+    from app.schemas import InterviewPrepRequest
+    from app.services.copilot import generate_interview_prep
+
+    payload = {
+        "technical_questions": [
+            {
+                "topic": "Docker",
+                "question": "How would you containerize a FastAPI service?",
+                "why_asked": "Checks practical deployment basics.",
+                "key_points": ["Multi-stage build", "Non-root user"],
+            }
+        ],
+        "knowledge_boosters": [
+            {
+                "concept": "Container layers",
+                "summary": "Order Dockerfile instructions by change frequency.",
+                "quick_example": "COPY requirements.txt before COPY .",
+            }
+        ],
+        "communication_tips": [
+            {
+                "title": "Bridge missing skills honestly",
+                "tip": "Connect adjacent Python experience to new tooling.",
+                "sample_phrase": "I haven't shipped Docker in production yet, so I built a local Compose setup this week.",
+            }
+        ],
+        "confidence_checklist": ["Review two concrete Python/SQL metrics"],
+    }
+    fake_client = SimpleNamespace(
+        interactions=SimpleNamespace(
+            create=lambda **_kw: SimpleNamespace(output_text=json.dumps(payload))
+        )
+    )
+    cfg = Settings(
+        service_name="hiretrack-ai",
+        db_path=Path("data/test.db"),
+        ai_enabled=True,
+        gemini_model="gemini-3.5-flash-lite",
+        ai_timeout_seconds=10.0,
+        gemini_api_key="fake-key",
+    )
+    res = generate_interview_prep(
+        InterviewPrepRequest(
+            company="VectorForge AI",
+            role="AI Engineer Intern",
+            matched_skills=["python", "sql"],
+            missing_skills=["docker"],
+        ),
+        settings=cfg,
+        client_factory=lambda _k, _t: fake_client,
+    )
+    assert res.mode == "gemini"
+    assert res.model == "gemini-3.5-flash-lite"
+    assert res.technical_questions[0].topic == "Docker"

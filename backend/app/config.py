@@ -48,7 +48,7 @@ def get_settings() -> Settings:
         service_name="hiretrack-ai",
         db_path=db_path,
         ai_enabled=_parse_bool(os.getenv("AI_ENABLED"), default=False),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
         ai_timeout_seconds=timeout,
         gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
     )

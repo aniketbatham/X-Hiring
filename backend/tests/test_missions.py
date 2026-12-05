@@ -114,7 +114,7 @@ def test_mission_handles_failed_tool_and_timeout_and_mocked_gemini(tmp_path: Pat
         service_name="hiretrack-ai",
         db_path=db_file,
         ai_enabled=True,
-        gemini_model="gemini-2.5-flash",
+        gemini_model="gemini-3.5-flash-lite",
         ai_timeout_seconds=5.0,
         gemini_api_key="fake-key",
     )
@@ -135,8 +135,8 @@ def test_mission_handles_failed_tool_and_timeout_and_mocked_gemini(tmp_path: Pat
         }
     )
     fake_client = SimpleNamespace(
-        models=SimpleNamespace(
-            generate_content=lambda **_kw: SimpleNamespace(text=valid_json)
+        interactions=SimpleNamespace(
+            create=lambda **_kw: SimpleNamespace(output_text=valid_json)
         )
     )
 

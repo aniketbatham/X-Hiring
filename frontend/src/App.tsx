@@ -48,7 +48,14 @@ function parseWeightInput(raw: string): Record<string, number> {
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>("analyzer");
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    try {
+      const saved = window.localStorage.getItem("hiretrack_theme");
+      return saved === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
   const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
   const [interviewSeed, setInterviewSeed] = useState<InterviewSeed | null>(null);
 
@@ -68,6 +75,11 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    try {
+      window.localStorage.setItem("hiretrack_theme", theme);
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
   }, [theme]);
 
   async function handlePdfUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -169,7 +181,10 @@ export function App() {
       <header className="topbar">
         <div className="topbar-row">
           <div className="brand">
-            <h1>HireTrack AI</h1>
+            <h1>
+              <span className="brand-dot" aria-hidden="true" />
+              HireTrack AI
+            </h1>
             <p>Local-first career intelligence for students &amp; early-career talent</p>
           </div>
           <button
@@ -357,7 +372,25 @@ export function App() {
                   </div>
                 ) : (
                   <div>
-                    <div className="score-display">{result.score}%</div>
+                    <div className="score-header">
+                      <div className="score-display">{result.score}%</div>
+                      <span className="pill">
+                        {result.mode === "weighted" ? "Weighted Coverage" : "Standard Coverage"}
+                      </span>
+                    </div>
+                    <div
+                      className="score-bar-track"
+                      role="progressbar"
+                      aria-label="Required skill coverage"
+                      aria-valuenow={Math.round(result.score ?? 0)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
+                      <div
+                        className="score-bar-fill"
+                        style={{ width: `${Math.min(100, Math.max(0, result.score ?? 0))}%` }}
+                      />
+                    </div>
                     <p className="muted">{result.explanation}</p>
                   </div>
                 )}

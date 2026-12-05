@@ -10,9 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from google import genai
-from google.genai import types
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
 from app.db import get_connection, init_db
@@ -32,8 +30,9 @@ from app.schemas import (
     RankedOpportunity,
     RoadmapStep,
 )
-from app.services.advisor import build_offline_advice, is_non_retryable_error, is_transient_error
+from app.services.advisor import build_offline_advice
 from app.services.applications import create_application, list_applications
+from app.services.gemini_client import call_structured_interaction
 from app.services.matcher import compute_match
 from app.services.opportunities import list_demo_opportunities, rank_opportunities
 from app.services.skills import extract_skills
@@ -312,17 +311,7 @@ def _try_gemini_synthesis(
     deadline: float,
     client_factory: Callable[[str, int], Any] | None = None,
 ) -> tuple[_GeminiMissionSynthesis | None, int]:
-    """Use at most 1 bounded Gemini call on minimal structured data (no raw resume)."""
-    if not settings.ai_enabled or not settings.gemini_api_key:
-        return None, 0
-
-    remaining = deadline - time.monotonic()
-    if remaining < 1.0:
-        return None, 0
-
-    per_call_sec = min(settings.ai_timeout_seconds, remaining)
-    timeout_ms = max(1000, int(per_call_sec * 1000))
-
+    """Use at most 1 bounded Gemini Interactions call on minimal structured data (no raw resume)."""
     top_summary = [
         {
             "role": r.opportunity.role,
@@ -333,8 +322,6 @@ def _try_gemini_synthesis(
         for r in top_ranked[:3]
     ]
     prompt = (
-        "You are Career Mission Control (Skill Strategist + Critic). "
-        "Never alter numeric scores or invent tools.\n"
         f"Objective: {objective}\n"
         f"Candidate skills: {', '.join(candidate_skills) or 'none'}\n"
         f"Top ranked demo roles: {json.dumps(top_summary)}\n"
@@ -343,45 +330,18 @@ def _try_gemini_synthesis(
         "'critic_findings' (2-4 concise risk/verification observations)."
     )
 
-    factory = client_factory or (
-        lambda key, ms: genai.Client(
-            api_key=key, http_options=types.HttpOptions(timeout=ms)
-        )
+    parsed, used_calls, _reason = call_structured_interaction(
+        prompt=prompt,
+        system_instruction=(
+            "You are Career Mission Control (Skill Strategist + Critic). "
+            "Never alter numeric scores or invent tools."
+        ),
+        schema_cls=_GeminiMissionSynthesis,
+        settings=settings,
+        deadline=deadline,
+        client_factory=client_factory,
     )
-
-    used_calls = 0
-    for attempt in range(2):  # max 1 transient retry within MAX_MODEL_CALLS
-        rem = deadline - time.monotonic()
-        if rem < 0.5:
-            break
-        used_calls += 1
-        try:
-            call_ms = max(1000, int(min(settings.ai_timeout_seconds, rem) * 1000))
-            client = factory(settings.gemini_api_key, call_ms)
-            resp = client.models.generate_content(
-                model=settings.gemini_model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=0.2,
-                    max_output_tokens=700,
-                    response_mime_type="application/json",
-                    response_schema=_GeminiMissionSynthesis,
-                    http_options=types.HttpOptions(timeout=call_ms),
-                ),
-            )
-            raw = getattr(resp, "text", None) or ""
-            parsed = _GeminiMissionSynthesis.model_validate(json.loads(raw))
-            return parsed, used_calls
-        except (json.JSONDecodeError, ValidationError, ValueError):
-            break
-        except Exception as exc:
-            if is_non_retryable_error(exc):
-                break
-            if is_transient_error(exc) and attempt == 0 and (deadline - time.monotonic()) >= 1.0:
-                continue
-            break
-
-    return None, used_calls
+    return parsed, used_calls
 
 
 def _persist_mission(
