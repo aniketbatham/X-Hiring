@@ -460,8 +460,13 @@ export function XHiringChatbot({ activeTab, onNavigate }: XHiringChatbotProps) {
         <button
           type="button"
           className="xh-launcher-fab"
-          aria-label="Open X Hiring actions launcher"
+          aria-label={
+            launcherExpanded || chatOpen
+              ? "Close actions launcher"
+              : "Open X Hiring actions launcher"
+          }
           aria-expanded={launcherExpanded || chatOpen}
+          aria-haspopup="true"
           onClick={() => {
             if (chatOpen) {
               setChatOpen(false);
@@ -471,8 +476,20 @@ export function XHiringChatbot({ activeTab, onNavigate }: XHiringChatbotProps) {
             }
           }}
         >
-          <span className="xh-launcher-x">{chatOpen || launcherExpanded ? "✕" : "X"}</span>
-          <span className="xh-online-dot" aria-hidden="true" />
+          <span
+            className="xh-launcher-x"
+            style={{
+              transform: launcherExpanded || chatOpen ? "rotate(180deg)" : "rotate(0deg)",
+            }}
+          >
+            X
+          </span>
+          {!launcherExpanded && !chatOpen && (
+            <span className="xh-online-dot-wrap" aria-hidden="true">
+              <span className="xh-online-ping" />
+              <span className="xh-online-dot" />
+            </span>
+          )}
         </button>
       </div>
     </div>
