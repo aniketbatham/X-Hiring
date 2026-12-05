@@ -21,6 +21,19 @@ interface OverviewDashboardProps {
   onUnreadCountChange?: (count: number) => void;
 }
 
+interface HeroDeckCard {
+  id: string;
+  tag: string;
+  title: string;
+  description: string;
+  gradient: string;
+  textColor: string;
+  mutedColor: string;
+  primaryCta: { label: string; tab: TabTarget; bg: string; color: string };
+  secondaryCta: { label: string; tab: TabTarget };
+  visualType: "autopilot" | "resume" | "coach" | "matcher" | "lab";
+}
+
 const FAQS = [
   {
     q: "How does X Hiring match my skills without exaggerating my resume?",
@@ -92,6 +105,8 @@ export function OverviewDashboard({
   const [baselineF1, setBaselineF1] = useState<string>("86.3%");
   const [analyticsTab, setAnalyticsTab] = useState<"skills" | "pipeline">("skills");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [activeCardIdx, setActiveCardIdx] = useState<number>(0);
+  const [flipTick, setFlipTick] = useState<number>(0);
 
   useEffect(() => {
     let active = true;
@@ -132,6 +147,203 @@ export function OverviewDashboard({
     };
   }, []);
 
+  const deckCards: HeroDeckCard[] = [
+    {
+      id: "card-autopilot",
+      tag: "01 / 05 · Career Autopilot",
+      title: "From Raw Resume to Applied & Interview-Ready in One Flow",
+      description:
+        "Save your qualifications once. X Hiring auto-matches opportunities, generates tailored resumes, updates your tracker, and builds interview confidence.",
+      gradient: "linear-gradient(135deg, #4318a8 0%, #6d28d9 55%, #7c3aed 100%)",
+      textColor: "#ffffff",
+      mutedColor: "#e2e8f0",
+      primaryCta: { label: "Start Career Autopilot", tab: "copilot", bg: "#facc15", color: "#0f172a" },
+      secondaryCta: { label: "Inspect F1 Lab", tab: "lab" },
+      visualType: "autopilot",
+    },
+    {
+      id: "card-resume",
+      tag: "02 / 05 · Tailored Resume Engine",
+      title: "Custom Professional Resumes Designed Truthfully Per Company",
+      description:
+        "Never exaggerate skills. For every matching job, X Hiring generates a clean A4 resume highlighting verified matches and your real project impact.",
+      gradient: "linear-gradient(135deg, #be185d 0%, #ec4899 58%, #f43f5e 100%)",
+      textColor: "#ffffff",
+      mutedColor: "#fce7f3",
+      primaryCta: { label: "Preview Tailored Resumes", tab: "copilot", bg: "#ffffff", color: "#9d174d" },
+      secondaryCta: { label: "Upload PDF Resume", tab: "analyzer" },
+      visualType: "resume",
+    },
+    {
+      id: "card-coach",
+      tag: "03 / 05 · Interview & Confidence Coach",
+      title: "Click Any Applied Company for Technical Prep & STAR Confidence",
+      description:
+        "Practice company-specific technical questions, close knowledge gaps, and track your live Session Confidence Progress bar before interviews.",
+      gradient: "linear-gradient(135deg, #f59e0b 0%, #facc15 60%, #fde047 100%)",
+      textColor: "#0f172a",
+      mutedColor: "#334155",
+      primaryCta: { label: "Open Interview Coach", tab: "coach", bg: "#0f172a", color: "#ffffff" },
+      secondaryCta: { label: "Applied Companies", tab: "tracker" },
+      visualType: "coach",
+    },
+    {
+      id: "card-matcher",
+      tag: "04 / 05 · Weighted Skill Coverage",
+      title: "Deterministic Standard & Weighted Skill Math — Zero Guesswork",
+      description:
+        "Assign weights like python:5 and sql:3 to see exact contribution percentages, or rank 13+ roles transparently with filters.",
+      gradient: "linear-gradient(135deg, #ea580c 0%, #ff6b2c 58%, #fb923c 100%)",
+      textColor: "#ffffff",
+      mutedColor: "#ffedd5",
+      primaryCta: { label: "Analyze Resume Skills", tab: "analyzer", bg: "#ffffff", color: "#9a3412" },
+      secondaryCta: { label: "Explore Opportunities", tab: "explorer" },
+      visualType: "matcher",
+    },
+    {
+      id: "card-lab",
+      tag: "05 / 05 · Bounded Agents & Lab",
+      title: `5-Role Mission Control & ${contextF1} Context-Aware Micro F1`,
+      description:
+        "Bounded multi-agent tools require explicit human approval before writes, while Intelligence Lab evaluates 28 dev and held-out cases.",
+      gradient: "linear-gradient(135deg, #1e1b4b 0%, #3730a3 60%, #4f46e5 100%)",
+      textColor: "#ffffff",
+      mutedColor: "#e0e7ff",
+      primaryCta: { label: "Launch Mission Control", tab: "mission", bg: "#facc15", color: "#0f172a" },
+      secondaryCta: { label: "View Evaluation Lab", tab: "lab" },
+      visualType: "lab",
+    },
+  ];
+
+  const currentCard = deckCards[activeCardIdx];
+  const nextCard = deckCards[(activeCardIdx + 1) % deckCards.length];
+  const thirdCard = deckCards[(activeCardIdx + 2) % deckCards.length];
+
+  function handleFlipNext() {
+    setActiveCardIdx((prev) => (prev + 1) % deckCards.length);
+    setFlipTick((t) => t + 1);
+  }
+
+  function handleSelectCard(index: number) {
+    if (index === activeCardIdx) {
+      handleFlipNext();
+      return;
+    }
+    setActiveCardIdx(index);
+    setFlipTick((t) => t + 1);
+  }
+
+  function renderDeckVisual(type: HeroDeckCard["visualType"]) {
+    if (type === "resume") {
+      return (
+        <svg viewBox="0 0 360 230" width="100%" style={{ maxWidth: "360px" }} role="img" aria-label="Tailored resume preview graphic">
+          <rect x="34" y="18" width="210" height="194" rx="16" fill="#ffffff" />
+          <rect x="52" y="36" width="105" height="12" rx="6" fill="#be185d" />
+          <rect x="52" y="56" width="160" height="8" rx="4" fill="#cbd5e1" />
+          <rect x="52" y="78" width="174" height="44" rx="10" fill="#fdf2f8" />
+          <rect x="64" y="90" width="142" height="7" rx="3.5" fill="#db2777" />
+          <rect x="64" y="104" width="110" height="7" rx="3.5" fill="#f472b6" />
+          <rect x="52" y="134" width="66" height="24" rx="12" fill="#10b981" />
+          <text x="85" y="150" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="700">Python</text>
+          <rect x="124" y="134" width="56" height="24" rx="12" fill="#6d28d9" />
+          <text x="152" y="150" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="700">FastAPI</text>
+          <rect x="52" y="170" width="174" height="26" rx="13" fill="#0f172a" />
+          <text x="139" y="187" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="700">A4 PDF-Ready Sheet</text>
+          <circle cx="290" cy="96" r="44" fill="#facc15" />
+          <text x="290" y="92" textAnchor="middle" fill="#0f172a" fontSize="17" fontWeight="800">100%</text>
+          <text x="290" y="108" textAnchor="middle" fill="#4318a8" fontSize="9" fontWeight="800">TRUTHFUL</text>
+        </svg>
+      );
+    }
+    if (type === "coach") {
+      return (
+        <svg viewBox="0 0 360 230" width="100%" style={{ maxWidth: "360px" }} role="img" aria-label="Interview confidence coach graphic">
+          <rect x="24" y="24" width="312" height="182" rx="18" fill="#0f172a" />
+          <text x="46" y="54" fill="#facc15" fontSize="12" fontWeight="800">SESSION CONFIDENCE PROGRESS</text>
+          <rect x="46" y="68" width="268" height="14" rx="7" fill="#1e293b" />
+          <rect x="46" y="68" width="208" height="14" rx="7" fill="#10b981" />
+          <rect x="46" y="98" width="128" height="84" rx="12" fill="#1e293b" />
+          <text x="60" y="124" fill="#ffffff" fontSize="11" fontWeight="700">Tech Questions</text>
+          <text x="60" y="144" fill="#94a3b8" fontSize="10">Matched + Gaps</text>
+          <rect x="60" y="156" width="84" height="16" rx="8" fill="#6d28d9" />
+          <text x="102" y="168" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="700">Key Points</text>
+          <rect x="186" y="98" width="128" height="84" rx="12" fill="#1e293b" />
+          <text x="200" y="124" fill="#f472b6" fontSize="11" fontWeight="700">STAR Framing</text>
+          <text x="200" y="144" fill="#94a3b8" fontSize="10">Calm Pacing</text>
+          <rect x="200" y="156" width="88" height="16" rx="8" fill="#facc15" />
+          <text x="244" y="168" textAnchor="middle" fill="#0f172a" fontSize="9" fontWeight="800">78% Ready</text>
+        </svg>
+      );
+    }
+    if (type === "matcher") {
+      return (
+        <svg viewBox="0 0 360 230" width="100%" style={{ maxWidth: "360px" }} role="img" aria-label="Weighted skill matching graphic">
+          <rect x="26" y="24" width="308" height="182" rx="18" fill="#431407" />
+          <text x="48" y="54" fill="#ffedd5" fontSize="12" fontWeight="800">WEIGHTED COVERAGE MATH</text>
+          <text x="48" y="84" fill="#ffffff" fontSize="11" fontWeight="700">Python (5x)</text>
+          <rect x="140" y="72" width="166" height="14" rx="7" fill="#10b981" />
+          <text x="48" y="116" fill="#ffffff" fontSize="11" fontWeight="700">SQL (3x)</text>
+          <rect x="140" y="104" width="110" height="14" rx="7" fill="#facc15" />
+          <text x="48" y="148" fill="#fed7aa" fontSize="11" fontWeight="700">Excel (2x)</text>
+          <rect x="140" y="136" width="66" height="14" rx="7" fill="rgba(255,255,255,0.28)" />
+          <rect x="48" y="168" width="258" height="24" rx="12" fill="#ffffff" />
+          <text x="177" y="184" textAnchor="middle" fill="#9a3412" fontSize="11" fontWeight="800">
+            5+3 / 10 = 80.0% Deterministic Coverage
+          </text>
+        </svg>
+      );
+    }
+    if (type === "lab") {
+      return (
+        <svg viewBox="0 0 360 230" width="100%" style={{ maxWidth: "360px" }} role="img" aria-label="Mission control and evaluation lab graphic">
+          <rect x="24" y="24" width="312" height="182" rx="18" fill="#0f172a" />
+          <text x="46" y="54" fill="#a5b4fc" fontSize="12" fontWeight="800">INTELLIGENCE LAB BENCHMARK</text>
+          <rect x="46" y="72" width="124" height="58" rx="12" fill="#1e293b" />
+          <text x="108" y="96" textAnchor="middle" fill="#94a3b8" fontSize="10">Baseline F1</text>
+          <text x="108" y="118" textAnchor="middle" fill="#f472b6" fontSize="18" fontWeight="800">{baselineF1}</text>
+          <rect x="188" y="72" width="126" height="58" rx="12" fill="#312e81" />
+          <text x="251" y="96" textAnchor="middle" fill="#e0e7ff" fontSize="10">Context-Aware</text>
+          <text x="251" y="118" textAnchor="middle" fill="#facc15" fontSize="18" fontWeight="800">{contextF1}</text>
+          <rect x="46" y="144" width="268" height="42" rx="12" fill="#1e293b" />
+          <text x="180" y="169" textAnchor="middle" fill="#a7f3d0" fontSize="11" fontWeight="700">
+            5 Bounded Agent Roles · Human-Approved Writes
+          </text>
+        </svg>
+      );
+    }
+    return (
+      <svg
+        viewBox="0 0 360 230"
+        width="100%"
+        style={{ maxWidth: "360px" }}
+        role="img"
+        aria-label="X Hiring career pipeline graphic"
+      >
+        <rect x="20" y="22" width="210" height="175" rx="18" fill="#1e1b4b" stroke="rgba(255,255,255,0.22)" />
+        <rect x="38" y="42" width="90" height="12" rx="6" fill="#facc15" />
+        <rect x="38" y="64" width="165" height="9" rx="4.5" fill="rgba(255,255,255,0.3)" />
+        <rect x="38" y="82" width="140" height="9" rx="4.5" fill="rgba(255,255,255,0.22)" />
+        <rect x="38" y="108" width="66" height="24" rx="12" fill="#10b981" />
+        <text x="71" y="124" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700">Python</text>
+        <rect x="112" y="108" width="52" height="24" rx="12" fill="#f43f8e" />
+        <text x="138" y="124" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700">SQL</text>
+        <rect x="172" y="108" width="44" height="24" rx="12" fill="#fb923c" />
+        <text x="194" y="124" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700">AI</text>
+        <rect x="38" y="148" width="174" height="28" rx="14" fill="#6d28d9" />
+        <text x="125" y="166" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700">Auto-Tailored Resume</text>
+
+        <circle cx="286" cy="86" r="46" fill="#f43f8e" />
+        <circle cx="286" cy="86" r="36" fill="#3b0764" />
+        <text x="286" y="84" textAnchor="middle" fill="#facc15" fontSize="18" fontWeight="800">85%</text>
+        <text x="286" y="100" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="600">MATCH FIT</text>
+
+        <rect x="218" y="146" width="124" height="58" rx="16" fill="#facc15" />
+        <text x="234" y="170" fill="#0f172a" fontSize="11" fontWeight="800">Confidence</text>
+        <text x="234" y="188" fill="#4318a8" fontSize="15" fontWeight="800">STAR Ready</text>
+      </svg>
+    );
+  }
+
   return (
     <div>
       {/* Editorial Hero */}
@@ -160,92 +372,161 @@ export function OverviewDashboard({
           </button>
         </div>
 
-        {/* Layered Vibrant Hero Visual */}
+        {/* Interactive Flippable 5-Card Layered Deck */}
         <div className="hero-stage-wrap">
-          <div className="hero-peek-yellow" aria-hidden="true" />
-          <div className="hero-peek-pink" aria-hidden="true" />
-          <div className="hero-purple-canvas">
-            <div style={{ textAlign: "left" }}>
-              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
-                <span
-                  className="pill"
-                  style={{
-                    background: healthStatus === "OK" ? "rgba(16,185,129,0.22)" : "rgba(239,68,68,0.25)",
-                    color: "#ffffff",
-                    borderColor: "transparent",
-                  }}
-                >
-                  API: {healthStatus}
-                </span>
-                <span
-                  className="pill"
-                  style={{
-                    background: "rgba(255,255,255,0.16)",
-                    color: "#ffffff",
-                    borderColor: "transparent",
-                  }}
-                >
-                  {aiStatus}
-                </span>
+          <div className="hero-deck-container">
+            <button
+              type="button"
+              className="hero-deck-back hero-deck-back-3"
+              style={{ background: thirdCard.gradient }}
+              aria-label={`Jump to card ${thirdCard.tag}`}
+              onClick={() =>
+                handleSelectCard((activeCardIdx + 2) % deckCards.length)
+              }
+            />
+            <button
+              type="button"
+              className="hero-deck-back hero-deck-back-2"
+              style={{ background: nextCard.gradient }}
+              aria-label={`Flip to next card: ${nextCard.tag}`}
+              onClick={handleFlipNext}
+            />
+
+            <div
+              key={`${currentCard.id}-${flipTick}`}
+              role="region"
+              aria-label={`Featured highlight card ${currentCard.tag}`}
+              className="hero-deck-front is-flipping"
+              style={{
+                background: currentCard.gradient,
+                color: currentCard.textColor,
+              }}
+              onClick={handleFlipNext}
+            >
+              <div style={{ textAlign: "left" }}>
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+                  <span
+                    className="pill"
+                    style={{
+                      background:
+                        currentCard.textColor === "#0f172a"
+                          ? "rgba(15,23,42,0.12)"
+                          : "rgba(255,255,255,0.18)",
+                      color: currentCard.textColor,
+                      borderColor: "transparent",
+                    }}
+                  >
+                    {currentCard.tag}
+                  </span>
+                  <span
+                    className="pill"
+                    style={{
+                      background:
+                        healthStatus === "OK"
+                          ? "rgba(16,185,129,0.26)"
+                          : "rgba(239,68,68,0.28)",
+                      color: currentCard.textColor,
+                      borderColor: "transparent",
+                    }}
+                  >
+                    API: {healthStatus}
+                  </span>
+                  <span
+                    className="pill"
+                    style={{
+                      background:
+                        currentCard.textColor === "#0f172a"
+                          ? "rgba(15,23,42,0.1)"
+                          : "rgba(255,255,255,0.16)",
+                      color: currentCard.textColor,
+                      borderColor: "transparent",
+                    }}
+                  >
+                    {aiStatus}
+                  </span>
+                </div>
+
+                <h3 style={{ fontSize: "1.75rem", margin: "0 0 0.65rem", lineHeight: 1.2 }}>
+                  {currentCard.title}
+                </h3>
+                <p style={{ color: currentCard.mutedColor, margin: "0 0 1.25rem", fontSize: "0.96rem" }}>
+                  {currentCard.description}
+                </p>
+
+                <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap", alignItems: "center" }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{
+                      background: currentCard.primaryCta.bg,
+                      color: currentCard.primaryCta.color,
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigate(currentCard.primaryCta.tab);
+                    }}
+                  >
+                    {currentCard.primaryCta.label}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{
+                      background:
+                        currentCard.textColor === "#0f172a"
+                          ? "rgba(15,23,42,0.12)"
+                          : "rgba(255,255,255,0.16)",
+                      color: currentCard.textColor,
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigate(currentCard.secondaryCta.tab);
+                    }}
+                  >
+                    {currentCard.secondaryCta.label}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{
+                      background: "transparent",
+                      color: currentCard.textColor,
+                      border: `1px solid ${
+                        currentCard.textColor === "#0f172a"
+                          ? "rgba(15,23,42,0.3)"
+                          : "rgba(255,255,255,0.35)"
+                      }`,
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleFlipNext();
+                    }}
+                  >
+                    Flip Card →
+                  </button>
+                </div>
               </div>
-              <h3 style={{ fontSize: "1.75rem", margin: "0 0 0.65rem", lineHeight: 1.2 }}>
-                From Raw Resume to Applied &amp; Interview-Ready in One Flow
-              </h3>
-              <p style={{ color: "#e2e8f0", margin: "0 0 1.25rem", fontSize: "0.96rem" }}>
-                Transparent skill weights, zero fabricated scores, SQLite persistence, and company-specific technical + confidence coaching.
-              </p>
-              <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ background: "#facc15", color: "#0f172a" }}
-                  onClick={() => onNavigate("coach")}
-                >
-                  Open Interview Coach
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ background: "rgba(255,255,255,0.14)", color: "#ffffff" }}
-                  onClick={() => onNavigate("lab")}
-                >
-                  Inspect F1 Lab
-                </button>
+
+              <div style={{ display: "flex", justifyContent: "center" }}>
+                {renderDeckVisual(currentCard.visualType)}
               </div>
             </div>
+          </div>
 
-            {/* Custom Original Career Intelligence SVG Artwork */}
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <svg
-                viewBox="0 0 360 230"
-                width="100%"
-                style={{ maxWidth: "360px" }}
-                role="img"
-                aria-label="X Hiring career pipeline graphic"
-              >
-                <rect x="20" y="22" width="210" height="175" rx="18" fill="#1e1b4b" stroke="rgba(255,255,255,0.22)" />
-                <rect x="38" y="42" width="90" height="12" rx="6" fill="#facc15" />
-                <rect x="38" y="64" width="165" height="9" rx="4.5" fill="rgba(255,255,255,0.3)" />
-                <rect x="38" y="82" width="140" height="9" rx="4.5" fill="rgba(255,255,255,0.22)" />
-                <rect x="38" y="108" width="66" height="24" rx="12" fill="#10b981" />
-                <text x="71" y="124" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700">Python</text>
-                <rect x="112" y="108" width="52" height="24" rx="12" fill="#f43f8e" />
-                <text x="138" y="124" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700">SQL</text>
-                <rect x="172" y="108" width="44" height="24" rx="12" fill="#fb923c" />
-                <text x="194" y="124" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700">AI</text>
-                <rect x="38" y="148" width="174" height="28" rx="14" fill="#6d28d9" />
-                <text x="125" y="166" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700">Auto-Tailored Resume</text>
-
-                <circle cx="286" cy="86" r="46" fill="#f43f8e" />
-                <circle cx="286" cy="86" r="36" fill="#3b0764" />
-                <text x="286" y="84" textAnchor="middle" fill="#facc15" fontSize="18" fontWeight="800">85%</text>
-                <text x="286" y="100" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="600">MATCH FIT</text>
-
-                <rect x="218" y="146" width="124" height="58" rx="16" fill="#facc15" />
-                <text x="234" y="170" fill="#0f172a" fontSize="11" fontWeight="800">Confidence</text>
-                <text x="234" y="188" fill="#4318a8" fontSize="15" fontWeight="800">STAR Ready</text>
-              </svg>
-            </div>
+          <div className="deck-controls" aria-label="Hero card stack navigation">
+            <span className="muted" style={{ fontSize: "0.82rem" }}>
+              Click card or dots to flip ({activeCardIdx + 1} / {deckCards.length}):
+            </span>
+            {deckCards.map((card, idx) => (
+              <button
+                key={card.id}
+                type="button"
+                className="deck-dot"
+                aria-label={`Show card ${idx + 1}: ${card.tag}`}
+                aria-current={idx === activeCardIdx ? "true" : undefined}
+                onClick={() => handleSelectCard(idx)}
+              />
+            ))}
           </div>
         </div>
       </section>
@@ -267,7 +548,7 @@ export function OverviewDashboard({
               <div style={{ display: "flex", gap: "0.35rem" }}>
                 <button
                   type="button"
-                  className={`nav-tab ${analyticsTab === "skills" ? "" : ""}`}
+                  className="nav-tab"
                   style={{
                     background: analyticsTab === "skills" ? "var(--primary)" : "var(--surface-muted)",
                     color: analyticsTab === "skills" ? "#ffffff" : "var(--text-muted)",

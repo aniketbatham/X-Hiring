@@ -88,3 +88,8 @@
 - **Status:** Completed
 - **Artifacts updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/copilot.py`, `backend/tests/test_copilot.py`, `frontend/src/types.ts`, `frontend/src/components/SmartCopilot.tsx`, `frontend/src/App.test.tsx`, `README.md`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `35 passed`; `npm --prefix frontend test` -> `14 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`291ms`).
+
+## Priority Company Auto-Upgrade & 5-Card Flippable Hero Deck
+- **Status:** Completed
+- **Artifacts updated:** `backend/app/services/copilot.py`, `backend/tests/test_copilot.py`, `frontend/src/components/OverviewDashboard.tsx`, `frontend/src/index.css`, `frontend/src/App.test.tsx`, `README.md`, `PROGRESS.md`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `36 passed`; `npm --prefix frontend test` -> `14 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded.

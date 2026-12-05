@@ -40,6 +40,19 @@ describe("HireTrack AI Application", () => {
     expect(screen.getByText("02")).toBeInTheDocument();
     expect(screen.getByText("03")).toBeInTheDocument();
     expect(await screen.findAllByText("97.64%")).not.toHaveLength(0);
+
+    // Flip through the 5-card interactive hero deck
+    expect(screen.getByText(/01 \/ 05/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
+    expect(screen.getByText(/02 \/ 05/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
+    expect(screen.getByText(/03 \/ 05/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
+    expect(screen.getByText(/04 \/ 05/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
+    expect(screen.getByText(/05 \/ 05/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /flip card/i }));
+    expect(screen.getByText(/01 \/ 05/i)).toBeInTheDocument();
   });
 
   it("validates empty input before calling /api/match", async () => {

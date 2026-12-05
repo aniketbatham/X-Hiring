@@ -254,50 +254,107 @@ h1, h2, h3, h4 {
   background: var(--surface-muted);
 }
 
-/* Layered Hero Visual Card */
+/* Layered Interactive Flippable Hero Card Deck */
 .hero-stage-wrap {
   position: relative;
-  margin: 2.5rem auto 3.5rem;
-  padding-top: 22px;
+  margin: 2.25rem auto 3.5rem;
+  padding-top: 34px;
 }
 
-.hero-peek-yellow {
+.hero-deck-container {
+  position: relative;
+}
+
+.hero-deck-back {
   position: absolute;
-  top: 0;
-  left: 3.5%;
-  right: 3.5%;
-  height: 46px;
+  left: 0;
+  right: 0;
+  height: 54px;
   border-radius: 26px;
-  background: linear-gradient(90deg, #facc15 0%, #fbbf24 100%);
-  transform: rotate(-1.1deg);
+  border: none;
+  cursor: pointer;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.hero-deck-back-3 {
+  top: -28px;
+  left: 5%;
+  right: 5%;
+  transform: rotate(-1.4deg) scale(0.96);
   z-index: 1;
+  opacity: 0.92;
 }
 
-.hero-peek-pink {
-  position: absolute;
-  top: 10px;
-  left: 1.8%;
-  right: 1.8%;
-  height: 46px;
-  border-radius: 26px;
-  background: linear-gradient(90deg, #f43f8e 0%, #fb7185 100%);
-  transform: rotate(0.7deg);
+.hero-deck-back-2 {
+  top: -15px;
+  left: 2.6%;
+  right: 2.6%;
+  transform: rotate(0.95deg) scale(0.985);
   z-index: 2;
 }
 
-.hero-purple-canvas {
+.hero-deck-back:hover {
+  transform: translateY(-4px) scale(0.99);
+}
+
+.hero-deck-front {
   position: relative;
-  z-index: 3;
+  z-index: 4;
   border-radius: 28px;
-  background: linear-gradient(135deg, #4318a8 0%, #6d28d9 55%, #7c3aed 100%);
-  color: #ffffff;
-  padding: 2.5rem;
+  padding: 2.35rem 2.5rem;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: 2rem;
   align-items: center;
-  box-shadow: 0 24px 60px rgba(76, 29, 149, 0.28);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
   overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease;
+  user-select: none;
+}
+
+.hero-deck-front:hover {
+  transform: translateY(-2px);
+}
+
+.hero-deck-front.is-flipping {
+  animation: deckFlipIn 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes deckFlipIn {
+  0% {
+    opacity: 0.55;
+    transform: perspective(1100px) rotateX(8deg) translateY(14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+.deck-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 1.1rem;
+  flex-wrap: wrap;
+}
+
+.deck-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: var(--border);
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.deck-dot[aria-current="true"] {
+  width: 28px;
+  background: var(--primary);
 }
 
 /* Section Headers */
@@ -847,7 +904,7 @@ select:focus {
   .grid-cards-2 {
     grid-template-columns: 1fr;
   }
-  .hero-purple-canvas,
+  .hero-deck-front,
   .cta-banner {
     padding: 1.5rem;
   }
