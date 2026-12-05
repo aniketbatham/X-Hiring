@@ -8,7 +8,7 @@
 | M2 | Frontend and API integration | Pending |
 | M3 | Persistence and application tracking | Pending |
 | M4 | PDF processing | Completed |
-| M5 | Gemini and reliable AI integration | Pending |
+| M5 | Gemini and reliable AI integration | Completed |
 | M6 | Weighted matching and opportunity ranking | Pending |
 | M7 | Career Mission Control and agentic AI | Pending |
 | M8 | Intelligence Lab, evaluation and explainability | Pending |
@@ -68,3 +68,24 @@
 - **Limitations:**
   - Frontend PDF upload UI (`POST /api/resume/extract` populating the editable resume textarea) is deferred until M2/M3 `frontend/` is merged on this repo.
 - **Next Step:** Commit M4 and proceed to M5, M6, or M8 (or wire into `frontend/` once merged).
+
+---
+
+## M5 — Gemini and reliable AI integration
+- **Date:** 2026-12-05
+- **Branch:** `feat/m5-gemini`
+- **Completed:**
+  - Verified `google-genai==3.7.0` (`client.interactions.create` with structured JSON `response_format` and `store=False`).
+  - Added [backend/.env.example](file:///Users/aniketbatham/Desktop/Workshop_5/backend/.env.example) and [config.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/config.py) (`GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_ENABLED`, `AI_TIMEOUT_SECONDS`).
+  - Added [advice.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/schemas/advice.py) (`CareerAdviceRequest`, `GeminiAdvicePayload`, `CareerAdviceResponse`), rejecting raw resume keys inside `candidate_context`.
+  - Added [advisor.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/services/advisor.py) (`generate_career_advice`, `build_offline_advice`) with ~10s deadline enforcement, max 1 transient retry (`429`/`5xx`/timeout), zero retries on `401`/`403`/`404`, strict structured output validation, deterministic offline fallback, and guaranteed score preservation.
+  - Added [advice.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/routers/advice.py) (`POST /career-advice`), wired into [main.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/app/main.py).
+  - Added mocked unit and API tests in [test_advice.py](file:///Users/aniketbatham/Desktop/Workshop_5/backend/tests/test_advice.py).
+- **Commands & Verification:**
+  - `cd backend && .venv/bin/python -m pip install -r requirements.txt` (`google-genai-3.7.0`)
+  - `cd backend && .venv/bin/python -m pytest -q` → **28 passed** (0 failed, 0 skipped) in 1.53s.
+  - `git check-ignore -v backend/.env` → ignored by `.gitignore:9`.
+- **Limitations:**
+  - Live Gemini API call was not run (no key configured in this environment); all Gemini behaviors are verified with mocked SDK calls and deterministic offline fallback.
+  - Frontend advice UI panel is deferred until M2/M3 `frontend/` is merged.
+- **Next Step:** Commit M5 and proceed to **M6 — Weighted matching and opportunity ranking** or **M8 — Intelligence Lab**.

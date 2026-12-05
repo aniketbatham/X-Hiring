@@ -83,6 +83,7 @@ Response `200 OK`:
 {
   "source": "gemini | offline_fallback",
   "model": "string | null",
+  "score": 60.0,
   "recommendations": ["..."],
   "priorities": ["..."],
   "roadmap": [{ "phase": "...", "actions": ["..."] }],
