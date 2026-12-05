@@ -34,6 +34,7 @@ import type {
 } from "./types";
 
 const AUTH_TOKEN_KEY = "xhiring_auth_token";
+const CACHED_USER_KEY = "xhiring_cached_user";
 
 export function getStoredAuthToken(): string | null {
   try {
@@ -49,6 +50,30 @@ export function setStoredAuthToken(token: string | null): void {
       window.localStorage.setItem(AUTH_TOKEN_KEY, token);
     } else {
       window.localStorage.removeItem(AUTH_TOKEN_KEY);
+      window.localStorage.removeItem(CACHED_USER_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
+
+export function getCachedUserProfile(): UserProfile | null {
+  try {
+    const raw = window.localStorage.getItem(CACHED_USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as UserProfile;
+    return parsed && typeof parsed.email === "string" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedUserProfile(user: UserProfile | null): void {
+  try {
+    if (user) {
+      window.localStorage.setItem(CACHED_USER_KEY, JSON.stringify(user));
+    } else {
+      window.localStorage.removeItem(CACHED_USER_KEY);
     }
   } catch {
     // Ignore storage errors in restricted environments

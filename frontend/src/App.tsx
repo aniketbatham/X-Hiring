@@ -4,7 +4,9 @@ import {
   extractResumePdf,
   fetchMyProfile,
   generateCareerAdvice,
+  getCachedUserProfile,
   getStoredAuthToken,
+  setCachedUserProfile,
   setStoredAuthToken,
 } from "./api";
 import { ApplicationTracker } from "./components/ApplicationTracker";
@@ -61,7 +63,9 @@ export function App({ initialTab = "overview" }: AppProps) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
   const [interviewSeed, setInterviewSeed] = useState<InterviewSeed | null>(null);
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() =>
+    getStoredAuthToken() ? getCachedUserProfile() : null
+  );
 
   const [resumeText, setResumeText] = useState("");
   const [jobDescription, setJobDescription] = useState("");
@@ -89,11 +93,16 @@ export function App({ initialTab = "overview" }: AppProps) {
       .then((profile) => {
         if (!cancelled && profile && typeof profile.full_name === "string") {
           setCurrentUser(profile);
+          setCachedUserProfile(profile);
           setUnreadAlerts(profile.stats?.unread_notifications ?? 0);
         }
       })
-      .catch(() => {
-        setStoredAuthToken(null);
+      .catch((err) => {
+        const msg = err instanceof Error ? err.message.toLowerCase() : "";
+        if (msg.includes("401") || msg.includes("authentication") || msg.includes("expired") || msg.includes("token")) {
+          setStoredAuthToken(null);
+          if (!cancelled) setCurrentUser(null);
+        }
       });
     return () => {
       cancelled = true;
@@ -637,14 +646,17 @@ export function App({ initialTab = "overview" }: AppProps) {
               resumeText={resumeText}
               onAuthSuccess={(user) => {
                 setCurrentUser(user);
+                setCachedUserProfile(user);
                 setUnreadAlerts(user.stats.unread_notifications);
               }}
               onProfileUpdated={(user) => {
                 setCurrentUser(user);
+                setCachedUserProfile(user);
                 setUnreadAlerts(user.stats.unread_notifications);
               }}
               onLogout={() => {
                 setStoredAuthToken(null);
+                setCachedUserProfile(null);
                 setCurrentUser(null);
                 setUnreadAlerts(0);
               }}

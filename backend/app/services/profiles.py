@@ -331,27 +331,31 @@ def get_or_rehydrate_user_profile(
     full_name: str = "",
     db_path: Path | None = None,
 ) -> UserProfileResponse | None:
-    """Return user profile, rehydrating a minimal row if a cold serverless instance lost /tmp DB."""
+    """Return user profile keyed by email (or id), rehydrating if a cold serverless instance lost /tmp DB."""
     from app.db import get_connection, init_db
 
     init_db(db_path)
     with get_connection(db_path) as conn:
-        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        row = None
+        if email:
+            row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        if row is None and not email:
+            row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
         if row is None and email:
             now = _utc_now()
             conn.execute(
                 """
                 INSERT OR IGNORE INTO users (
-                    id, email, password_hash, full_name, headline, degree, graduation_year,
+                    email, password_hash, full_name, headline, degree, graduation_year,
                     location, bio, skills_json, target_roles, projects_summary,
                     min_match_score, automation_mode, portfolio_url, github_url,
                     linkedin_url, avatar_color, created_at, updated_at
                 )
-                VALUES (?, ?, '!rehydrated!', ?, 'Candidate on X Hiring', '', '', 'All', '', '[]', '', '', 50.0, 'review_first', '', '', '', '#6d28d9', ?, ?)
+                VALUES (?, '!rehydrated!', ?, 'Candidate on X Hiring', '', '', 'All', '', '[]', '', '', 50.0, 'review_first', '', '', '', '#6d28d9', ?, ?)
                 """,
-                (user_id, email, full_name or email.split("@", 1)[0], now, now),
+                (email, full_name or email.split("@", 1)[0], now, now),
             )
-            row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+            row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         if row is None:
             return None
         return _row_to_profile(conn, row)
@@ -381,22 +385,28 @@ def update_user_profile(
     skills = _normalize_skills(payload.skills)
 
     with get_connection(db_path) as conn:
-        existing = conn.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
+        existing = None
+        if fallback_email:
+            existing = conn.execute("SELECT id FROM users WHERE email = ?", (fallback_email,)).fetchone()
+        else:
+            existing = conn.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
         if existing is None:
             if not fallback_email:
                 return None
             conn.execute(
                 """
                 INSERT OR IGNORE INTO users (
-                    id, email, password_hash, full_name, headline, degree, graduation_year,
+                    email, password_hash, full_name, headline, degree, graduation_year,
                     location, bio, skills_json, target_roles, projects_summary,
                     min_match_score, automation_mode, portfolio_url, github_url,
                     linkedin_url, avatar_color, created_at, updated_at
                 )
-                VALUES (?, ?, '!rehydrated!', ?, '', '', '', 'All', '', '[]', '', '', 50.0, 'review_first', '', '', '', '#6d28d9', ?, ?)
+                VALUES (?, '!rehydrated!', ?, '', '', '', 'All', '', '[]', '', '', 50.0, 'review_first', '', '', '', '#6d28d9', ?, ?)
                 """,
-                (user_id, fallback_email, payload.full_name, now, now),
+                (fallback_email, payload.full_name, now, now),
             )
+            existing = conn.execute("SELECT id FROM users WHERE email = ?", (fallback_email,)).fetchone()
+        target_id = int(existing["id"]) if existing is not None else user_id
         conn.execute(
             """
             UPDATE users
@@ -424,10 +434,10 @@ def update_user_profile(
                 payload.linkedin_url.strip(),
                 payload.avatar_color.strip() or "#6d28d9",
                 now,
-                user_id,
+                target_id,
             ),
         )
-        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (target_id,)).fetchone()
         assert row is not None
         _sync_user_copilot_profile(conn, row)
         return _row_to_profile(conn, row)

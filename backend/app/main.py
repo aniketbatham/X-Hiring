@@ -137,7 +137,18 @@ def get_optional_user_id(authorization: str | None = Header(default=None)) -> in
     if not token:
         return 1
     try:
-        return verify_access_token(token)
+        claims = verify_access_token_claims(token)
+        email = str(claims.get("email", ""))
+        uid = int(claims["user_id"])
+        if email:
+            profile = get_or_rehydrate_user_profile(
+                user_id=uid,
+                email=email,
+                full_name=str(claims.get("name", "")),
+            )
+            if profile is not None:
+                return profile.id
+        return uid
     except AuthError:
         return 1
 
