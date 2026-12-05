@@ -108,6 +108,12 @@ body {
   gap: 1rem;
 }
 
+.grid-cards-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 1rem;
+}
+
 label {
   display: block;
   font-weight: 600;
@@ -167,7 +173,7 @@ select:focus {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  filter: brightness(0.95);
+  background: var(--border);
 }
 
 .pill-list {

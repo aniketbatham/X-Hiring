@@ -81,7 +81,9 @@ export function OverviewDashboard({
             </p>
           </div>
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-            <span className="pill pill-matched">API: {healthStatus}</span>
+            <span className={`pill ${healthStatus === "OK" ? "pill-matched" : "pill-missing"}`}>
+              API: {healthStatus}
+            </span>
             <span className="pill">{aiStatus}</span>
           </div>
         </div>
@@ -106,7 +108,7 @@ export function OverviewDashboard({
         </div>
       </section>
 
-      <div className="grid-2">
+      <div className="grid-cards-2">
         <section className="card">
           <h3>1. Resume &amp; Gap Analyzer</h3>
           <p className="muted">
