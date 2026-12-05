@@ -20,7 +20,11 @@ final class ServerManager: ObservableObject {
     private var backendProcess: Process?
     #endif
 
+    #if os(macOS)
     static let defaultURLString = "http://127.0.0.1:8000"
+    #else
+    static let defaultURLString = "https://x-hiring.vercel.app"
+    #endif
 
     init() {
         let saved = UserDefaults.standard.string(forKey: "hiretrack_server_url")

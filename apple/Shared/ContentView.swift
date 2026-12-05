@@ -88,7 +88,7 @@ struct ContentView: View {
                                 .autocorrectionDisabled()
                         }
                         Section {
-                            Text("On Mac or iOS Simulator use http://127.0.0.1:8000. On a physical iPhone on the same Wi-Fi, enter your Mac's LAN URL (e.g. http://172.24.158.206:8000).")
+                            Text("Use https://x-hiring.vercel.app for live cloud access anywhere, http://127.0.0.1:8000 for local Mac backend, or your Mac's LAN URL on Wi-Fi.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
