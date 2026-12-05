@@ -41,45 +41,104 @@ def _utc_now_iso() -> str:
 def save_qualification_profile(
     payload: QualificationProfileRequest,
     db_path: Path | None = None,
+    user_id: int = 1,
 ) -> QualificationProfileResponse:
     """Persist student qualification profile with deterministically extracted canonical skills."""
     init_db(db_path)
     recognized = extract_skills(payload.skills_input)
     now = _utc_now_iso()
     with get_connection(db_path) as conn:
-        conn.execute(
-            """
-            INSERT INTO qualification_profiles (
-                id, full_name, degree, graduation_year, recognized_skills_json,
-                projects_summary, target_roles, preferred_location, min_match_score,
-                automation_mode, updated_at
+        if user_id == 1:
+            conn.execute(
+                """
+                INSERT INTO qualification_profiles (
+                    id, full_name, degree, graduation_year, recognized_skills_json,
+                    projects_summary, target_roles, preferred_location, min_match_score,
+                    automation_mode, updated_at
+                )
+                VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    full_name = excluded.full_name,
+                    degree = excluded.degree,
+                    graduation_year = excluded.graduation_year,
+                    recognized_skills_json = excluded.recognized_skills_json,
+                    projects_summary = excluded.projects_summary,
+                    target_roles = excluded.target_roles,
+                    preferred_location = excluded.preferred_location,
+                    min_match_score = excluded.min_match_score,
+                    automation_mode = excluded.automation_mode,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    payload.full_name,
+                    payload.degree,
+                    payload.graduation_year,
+                    json.dumps(recognized),
+                    payload.projects_summary.strip(),
+                    payload.target_roles.strip(),
+                    payload.preferred_location.strip() or "All",
+                    float(payload.min_match_score),
+                    payload.automation_mode,
+                    now,
+                ),
             )
-            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                full_name = excluded.full_name,
-                degree = excluded.degree,
-                graduation_year = excluded.graduation_year,
-                recognized_skills_json = excluded.recognized_skills_json,
-                projects_summary = excluded.projects_summary,
-                target_roles = excluded.target_roles,
-                preferred_location = excluded.preferred_location,
-                min_match_score = excluded.min_match_score,
-                automation_mode = excluded.automation_mode,
-                updated_at = excluded.updated_at
-            """,
-            (
-                payload.full_name,
-                payload.degree,
-                payload.graduation_year,
-                json.dumps(recognized),
-                payload.projects_summary.strip(),
-                payload.target_roles.strip(),
-                payload.preferred_location.strip() or "All",
-                float(payload.min_match_score),
-                payload.automation_mode,
-                now,
-            ),
-        )
+        else:
+            conn.execute(
+                """
+                INSERT INTO user_qualification_profiles (
+                    user_id, full_name, degree, graduation_year, recognized_skills_json,
+                    projects_summary, target_roles, preferred_location, min_match_score,
+                    automation_mode, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    full_name = excluded.full_name,
+                    degree = excluded.degree,
+                    graduation_year = excluded.graduation_year,
+                    recognized_skills_json = excluded.recognized_skills_json,
+                    projects_summary = excluded.projects_summary,
+                    target_roles = excluded.target_roles,
+                    preferred_location = excluded.preferred_location,
+                    min_match_score = excluded.min_match_score,
+                    automation_mode = excluded.automation_mode,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    user_id,
+                    payload.full_name,
+                    payload.degree,
+                    payload.graduation_year,
+                    json.dumps(recognized),
+                    payload.projects_summary.strip(),
+                    payload.target_roles.strip(),
+                    payload.preferred_location.strip() or "All",
+                    float(payload.min_match_score),
+                    payload.automation_mode,
+                    now,
+                ),
+            )
+            conn.execute(
+                """
+                UPDATE users
+                SET full_name = ?, degree = ?, graduation_year = ?, skills_json = ?,
+                    projects_summary = ?, target_roles = ?, location = ?,
+                    min_match_score = ?, automation_mode = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    payload.full_name,
+                    payload.degree,
+                    payload.graduation_year,
+                    json.dumps(recognized),
+                    payload.projects_summary.strip(),
+                    payload.target_roles.strip(),
+                    payload.preferred_location.strip() or "All",
+                    float(payload.min_match_score),
+                    payload.automation_mode,
+                    now,
+                    user_id,
+                ),
+            )
     return QualificationProfileResponse(
         full_name=payload.full_name,
         degree=payload.degree,
@@ -94,7 +153,10 @@ def save_qualification_profile(
     )
 
 
-def get_qualification_profile(db_path: Path | None = None) -> QualificationProfileResponse | None:
+def get_qualification_profile(
+    db_path: Path | None = None,
+    user_id: int = 1,
+) -> QualificationProfileResponse | None:
     init_db(db_path)
     with get_connection(db_path) as conn:
         row = conn.execute(
@@ -102,10 +164,21 @@ def get_qualification_profile(db_path: Path | None = None) -> QualificationProfi
             SELECT full_name, degree, graduation_year, recognized_skills_json,
                    projects_summary, target_roles, preferred_location, min_match_score,
                    automation_mode, updated_at
-            FROM qualification_profiles
-            WHERE id = 1
-            """
+            FROM user_qualification_profiles
+            WHERE user_id = ?
+            """,
+            (user_id,),
         ).fetchone()
+        if row is None and user_id == 1:
+            row = conn.execute(
+                """
+                SELECT full_name, degree, graduation_year, recognized_skills_json,
+                       projects_summary, target_roles, preferred_location, min_match_score,
+                       automation_mode, updated_at
+                FROM qualification_profiles
+                WHERE id = 1
+                """
+            ).fetchone()
     if row is None:
         return None
     return QualificationProfileResponse(
@@ -178,7 +251,10 @@ def _row_to_notification(row: Any) -> CopilotNotificationItem:
     )
 
 
-def list_copilot_notifications(db_path: Path | None = None) -> list[CopilotNotificationItem]:
+def list_copilot_notifications(
+    db_path: Path | None = None,
+    user_id: int = 1,
+) -> list[CopilotNotificationItem]:
     init_db(db_path)
     with get_connection(db_path) as conn:
         rows = conn.execute(
@@ -187,8 +263,10 @@ def list_copilot_notifications(db_path: Path | None = None) -> list[CopilotNotif
                    matched_skills_json, missing_skills_json, tailored_resume_md,
                    message, status, application_id, created_at, updated_at
             FROM copilot_notifications
+            WHERE user_id = ?
             ORDER BY id DESC
-            """
+            """,
+            (user_id,),
         ).fetchall()
     return [_row_to_notification(r) for r in rows]
 
@@ -196,9 +274,10 @@ def list_copilot_notifications(db_path: Path | None = None) -> list[CopilotNotif
 def run_copilot_scan(
     payload: CopilotScanRequest,
     db_path: Path | None = None,
+    user_id: int = 1,
 ) -> CopilotScanResponse:
     """Match saved qualification profile against opportunities, tailor resume drafts, and notify."""
-    profile = get_qualification_profile(db_path=db_path)
+    profile = get_qualification_profile(db_path=db_path, user_id=user_id)
     if profile is None:
         raise ValueError("Please save your Qualification Profile before running a Copilot scan.")
 
@@ -230,7 +309,8 @@ def run_copilot_scan(
 
     with get_connection(db_path) as conn:
         existing_rows = conn.execute(
-            "SELECT opportunity_id FROM copilot_notifications"
+            "SELECT opportunity_id FROM copilot_notifications WHERE user_id = ?",
+            (user_id,),
         ).fetchall()
         existing_opp_ids = {r["opportunity_id"] for r in existing_rows}
 
@@ -269,10 +349,10 @@ def run_copilot_scan(
                 )
                 cursor = conn.execute(
                     """
-                    INSERT INTO applications (company, role, status, match_score, notes, created_at, updated_at)
-                    VALUES (?, ?, 'Applied', ?, ?, ?, ?)
+                    INSERT INTO applications (user_id, company, role, status, match_score, notes, created_at, updated_at)
+                    VALUES (?, ?, ?, 'Applied', ?, ?, ?, ?)
                     """,
-                    (job.company, job.role, float(match.score), notes, now, now),
+                    (user_id, job.company, job.role, float(match.score), notes, now, now),
                 )
                 app_id = int(cursor.lastrowid)
                 notif_status = "applied"
@@ -290,13 +370,14 @@ def run_copilot_scan(
             conn.execute(
                 """
                 INSERT INTO copilot_notifications (
-                    opportunity_id, company, role, match_score,
+                    user_id, opportunity_id, company, role, match_score,
                     matched_skills_json, missing_skills_json, tailored_resume_md,
                     message, status, application_id, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
+                    user_id,
                     job.id,
                     job.company,
                     job.role,
@@ -313,7 +394,7 @@ def run_copilot_scan(
             )
             new_count += 1
 
-    notifications = list_copilot_notifications(db_path=db_path)
+    notifications = list_copilot_notifications(db_path=db_path, user_id=user_id)
     unread_count = sum(1 for n in notifications if n.status == "unread_pending")
     return CopilotScanResponse(
         new_notifications=new_count,
@@ -328,6 +409,7 @@ def resolve_copilot_notification(
     notification_id: int,
     decision: str,
     db_path: Path | None = None,
+    user_id: int = 1,
 ) -> CopilotNotificationActionResponse | None:
     """Idempotently approve & apply (creates Applied tracker row) or dismiss a notification."""
     init_db(db_path)
@@ -338,9 +420,9 @@ def resolve_copilot_notification(
                    matched_skills_json, missing_skills_json, tailored_resume_md,
                    message, status, application_id, created_at, updated_at
             FROM copilot_notifications
-            WHERE id = ?
+            WHERE id = ? AND user_id = ?
             """,
-            (notification_id,),
+            (notification_id, user_id),
         ).fetchone()
         if row is None:
             return None
@@ -389,10 +471,10 @@ def resolve_copilot_notification(
             )
             cursor = conn.execute(
                 """
-                INSERT INTO applications (company, role, status, match_score, notes, created_at, updated_at)
-                VALUES (?, ?, 'Applied', ?, ?, ?, ?)
+                INSERT INTO applications (user_id, company, role, status, match_score, notes, created_at, updated_at)
+                VALUES (?, ?, ?, 'Applied', ?, ?, ?, ?)
                 """,
-                (row["company"], row["role"], float(row["match_score"]), notes, now, now),
+                (user_id, row["company"], row["role"], float(row["match_score"]), notes, now, now),
             )
             new_app_id = int(cursor.lastrowid)
             conn.execute(

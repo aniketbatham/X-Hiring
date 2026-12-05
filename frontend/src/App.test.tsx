@@ -665,4 +665,58 @@ describe("X Hiring Application", () => {
     fireEvent.click(screen.getByRole("button", { name: /run opportunity watcher scan/i }));
     expect(await screen.findByText(/tailored resumes generated & auto-applied/i)).toBeInTheDocument();
   });
+
+  it("supports 1-click Demo Profile sign-in and saving profile preferences", async () => {
+    const demoUser = {
+      id: 2,
+      email: "alex.chen@xhiring.dev",
+      full_name: "Alex Chen",
+      headline: "CS Senior • AI & Full-Stack",
+      degree: "B.S. Computer Science",
+      graduation_year: "2026",
+      location: "Remote",
+      bio: "Building deterministic AI career tools.",
+      skills: ["python", "fastapi", "react"],
+      target_roles: "AI Engineer Intern",
+      projects_summary: "Built X Hiring.",
+      min_match_score: 55,
+      automation_mode: "review_first",
+      portfolio_url: "https://x-hiring.vercel.app",
+      github_url: "https://github.com/alexchen",
+      linkedin_url: "https://linkedin.com/in/alexchen",
+      avatar_color: "#6d28d9",
+      created_at: "2026-12-05T10:00:00Z",
+      updated_at: "2026-12-05T10:00:00Z",
+      stats: {
+        applications_count: 2,
+        interviewing_count: 1,
+        offers_count: 0,
+        missions_count: 1,
+        unread_notifications: 3,
+      },
+    };
+
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ token: "tok-demo-123", user: demoUser }), { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ ...demoUser, full_name: "Alex Updated" }),
+          { status: 200 }
+        )
+      );
+
+    render(<App initialTab="profile" />);
+    fireEvent.click(screen.getByRole("button", { name: /1-click demo profile/i }));
+
+    expect(await screen.findByText("Alex Chen")).toBeInTheDocument();
+    expect(screen.getByText(/alex\.chen@xhiring\.dev/i)).toBeInTheDocument();
+
+    const nameInput = screen.getByLabelText(/full name/i);
+    fireEvent.change(nameInput, { target: { value: "Alex Updated" } });
+    fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
+
+    expect(await screen.findByText(/profile saved and synced/i)).toBeInTheDocument();
+  });
 });

@@ -504,3 +504,103 @@ class InterviewPrepResponse(BaseModel):
     communication_tips: list[CommunicationTipItem]
     confidence_checklist: list[str]
     disclaimer: str
+
+
+class AuthRegisterRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=160)
+    password: str = Field(..., min_length=6, max_length=128)
+    full_name: str = Field(..., min_length=1, max_length=120)
+    headline: str = Field(default="", max_length=160)
+    degree: str = Field(default="", max_length=160)
+    graduation_year: str = Field(default="", max_length=20)
+    location: str = Field(default="All", max_length=80)
+    skills: list[str] = Field(default_factory=list, max_length=60)
+    target_roles: str = Field(default="", max_length=300)
+
+    @field_validator("email", "full_name")
+    @classmethod
+    def _clean_auth_required(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field must not be blank.")
+        return cleaned
+
+    @field_validator("email")
+    @classmethod
+    def _validate_email_basic(cls, value: str) -> str:
+        lowered = value.strip().lower()
+        if "@" not in lowered or "." not in lowered.split("@", 1)[-1]:
+            raise ValueError("Please enter a valid email address.")
+        return lowered
+
+
+class AuthLoginRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=160)
+    password: str = Field(..., min_length=1, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def _clean_login_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class ProfileStats(BaseModel):
+    applications_count: int = 0
+    interviewing_count: int = 0
+    offers_count: int = 0
+    missions_count: int = 0
+    unread_notifications: int = 0
+
+
+class UserProfileResponse(BaseModel):
+    id: int
+    email: str
+    full_name: str
+    headline: str
+    degree: str
+    graduation_year: str
+    location: str
+    bio: str
+    skills: list[str]
+    target_roles: str
+    projects_summary: str
+    min_match_score: float
+    automation_mode: AutomationMode
+    portfolio_url: str
+    github_url: str
+    linkedin_url: str
+    avatar_color: str
+    created_at: str
+    updated_at: str
+    stats: ProfileStats = Field(default_factory=ProfileStats)
+
+
+class AuthResponse(BaseModel):
+    token: str
+    user: UserProfileResponse
+
+
+class ProfileUpdateRequest(BaseModel):
+    full_name: str = Field(..., min_length=1, max_length=120)
+    headline: str = Field(default="", max_length=160)
+    degree: str = Field(default="", max_length=160)
+    graduation_year: str = Field(default="", max_length=20)
+    location: str = Field(default="All", max_length=80)
+    bio: str = Field(default="", max_length=1200)
+    skills: list[str] = Field(default_factory=list, max_length=60)
+    target_roles: str = Field(default="", max_length=300)
+    projects_summary: str = Field(default="", max_length=2000)
+    min_match_score: float = Field(default=50.0, ge=0.0, le=100.0)
+    automation_mode: AutomationMode = "review_first"
+    portfolio_url: str = Field(default="", max_length=300)
+    github_url: str = Field(default="", max_length=300)
+    linkedin_url: str = Field(default="", max_length=300)
+    avatar_color: str = Field(default="#6d28d9", max_length=24)
+
+    @field_validator("full_name")
+    @classmethod
+    def _clean_profile_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Full name must not be blank.")
+        return cleaned

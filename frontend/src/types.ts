@@ -373,3 +373,74 @@ export interface InterviewPrepResponse {
   confidence_checklist: string[];
   disclaimer: string;
 }
+
+export interface ProfileStats {
+  applications_count: number;
+  interviewing_count: number;
+  offers_count: number;
+  missions_count: number;
+  unread_notifications: number;
+}
+
+export interface UserProfile {
+  id: number;
+  email: string;
+  full_name: string;
+  headline: string;
+  degree: string;
+  graduation_year: string;
+  location: string;
+  bio: string;
+  skills: string[];
+  target_roles: string;
+  projects_summary: string;
+  min_match_score: number;
+  automation_mode: AutomationMode;
+  portfolio_url: string;
+  github_url: string;
+  linkedin_url: string;
+  avatar_color: string;
+  created_at: string;
+  updated_at: string;
+  stats: ProfileStats;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: UserProfile;
+}
+
+export interface AuthRegisterPayload {
+  email: string;
+  password: string;
+  full_name: string;
+  headline?: string;
+  degree?: string;
+  graduation_year?: string;
+  location?: string;
+  skills?: string[];
+  target_roles?: string;
+}
+
+export interface AuthLoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface ProfileUpdatePayload {
+  full_name: string;
+  headline: string;
+  degree: string;
+  graduation_year: string;
+  location: string;
+  bio: string;
+  skills: string[];
+  target_roles: string;
+  projects_summary: string;
+  min_match_score: number;
+  automation_mode: AutomationMode;
+  portfolio_url: string;
+  github_url: string;
+  linkedin_url: string;
+  avatar_color: string;
+}

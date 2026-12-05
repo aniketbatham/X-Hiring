@@ -3,6 +3,9 @@ import type {
   ApplicationItem,
   ApplicationListResponse,
   ApplicationUpdatePayload,
+  AuthLoginPayload,
+  AuthRegisterPayload,
+  AuthResponse,
   CareerAdvicePayload,
   CareerAdviceResponse,
   CopilotNotificationActionResponse,
@@ -22,9 +25,33 @@ import type {
   OpportunityRankPayload,
   OpportunityRankResponse,
   PdfExtractResponse,
+  ProfileUpdatePayload,
   QualificationProfilePayload,
   QualificationProfileResponse,
+  UserProfile,
 } from "./types";
+
+const AUTH_TOKEN_KEY = "xhiring_auth_token";
+
+export function getStoredAuthToken(): string | null {
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAuthToken(token: string | null): void {
+  try {
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
 
 async function parseError(res: Response): Promise<string> {
   try {
@@ -42,7 +69,12 @@ async function parseError(res: Response): Promise<string> {
 }
 
 export async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  const token = getStoredAuthToken();
+  const headers = new Headers(init?.headers ?? undefined);
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  const response = await fetch(url, { ...init, headers });
   if (!response.ok) {
     throw new Error(await parseError(response));
   }
@@ -212,6 +244,40 @@ export function generateInterviewPrep(
 ): Promise<InterviewPrepResponse> {
   return apiRequest<InterviewPrepResponse>("/api/interview-prep", {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function registerProfile(payload: AuthRegisterPayload): Promise<AuthResponse> {
+  return apiRequest<AuthResponse>("/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function loginProfile(payload: AuthLoginPayload): Promise<AuthResponse> {
+  return apiRequest<AuthResponse>("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function loginDemoProfile(): Promise<AuthResponse> {
+  return apiRequest<AuthResponse>("/api/auth/demo", {
+    method: "POST",
+  });
+}
+
+export function fetchMyProfile(): Promise<UserProfile> {
+  return apiRequest<UserProfile>("/api/profile");
+}
+
+export function updateMyProfile(payload: ProfileUpdatePayload): Promise<UserProfile> {
+  return apiRequest<UserProfile>("/api/profile", {
+    method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });

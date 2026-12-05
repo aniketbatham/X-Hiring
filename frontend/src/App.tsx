@@ -2,7 +2,10 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   analyzeMatch,
   extractResumePdf,
+  fetchMyProfile,
   generateCareerAdvice,
+  getStoredAuthToken,
+  setStoredAuthToken,
 } from "./api";
 import { ApplicationTracker } from "./components/ApplicationTracker";
 import { IntelligenceLab } from "./components/IntelligenceLab";
@@ -10,8 +13,9 @@ import { InterviewCoach, type InterviewSeed } from "./components/InterviewCoach"
 import { MissionControl } from "./components/MissionControl";
 import { OpportunityExplorer } from "./components/OpportunityExplorer";
 import { OverviewDashboard } from "./components/OverviewDashboard";
+import { ProfileHub } from "./components/ProfileHub";
 import { SmartCopilot } from "./components/SmartCopilot";
-import type { CareerAdviceResponse, MatchResponse } from "./types";
+import type { CareerAdviceResponse, MatchResponse, UserProfile } from "./types";
 
 const SAMPLE_RESUME = "Experienced with Python, SQL, Excel and Tableau.";
 const SAMPLE_JD = "Required skills: Python, SQL, Excel, AWS and Docker.";
@@ -24,7 +28,8 @@ export type TabKey =
   | "explorer"
   | "mission"
   | "lab"
-  | "tracker";
+  | "tracker"
+  | "profile";
 
 interface AppProps {
   initialTab?: TabKey;
@@ -55,6 +60,7 @@ export function App({ initialTab = "overview" }: AppProps) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
   const [interviewSeed, setInterviewSeed] = useState<InterviewSeed | null>(null);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
 
   const [resumeText, setResumeText] = useState("");
   const [jobDescription, setJobDescription] = useState("");
@@ -73,6 +79,25 @@ export function App({ initialTab = "overview" }: AppProps) {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    const token = getStoredAuthToken();
+    if (!token) return;
+    let cancelled = false;
+    fetchMyProfile()
+      .then((profile) => {
+        if (!cancelled) {
+          setCurrentUser(profile);
+          setUnreadAlerts(profile.stats.unread_notifications);
+        }
+      })
+      .catch(() => {
+        setStoredAuthToken(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (
@@ -262,9 +287,37 @@ export function App({ initialTab = "overview" }: AppProps) {
             >
               Application Tracker
             </button>
+            <button
+              type="button"
+              className={`nav-tab ${activeTab === "profile" ? "nav-tab-active" : ""}`}
+              aria-current={activeTab === "profile" ? "page" : undefined}
+              onClick={() => setActiveTab("profile")}
+            >
+              Profile
+            </button>
           </nav>
 
           <div className="header-actions">
+            <button
+              type="button"
+              className="btn btn-secondary profile-pill-btn"
+              onClick={() => setActiveTab("profile")}
+              aria-label={currentUser ? `Profile: ${currentUser.full_name}` : "Sign In"}
+            >
+              {currentUser ? (
+                <>
+                  <span
+                    className="profile-avatar-dot"
+                    style={{ backgroundColor: currentUser.avatar_color || "#6d28d9" }}
+                  >
+                    {currentUser.full_name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span>{currentUser.full_name.split(" ")[0]}</span>
+                </>
+              ) : (
+                "Sign In"
+              )}
+            </button>
             <button
               type="button"
               className="btn btn-secondary"
@@ -576,6 +629,26 @@ export function App({ initialTab = "overview" }: AppProps) {
           {activeTab === "lab" && <IntelligenceLab />}
 
           {activeTab === "tracker" && <ApplicationTracker />}
+
+          {activeTab === "profile" && (
+            <ProfileHub
+              user={currentUser}
+              resumeText={resumeText}
+              onAuthSuccess={(user) => {
+                setCurrentUser(user);
+                setUnreadAlerts(user.stats.unread_notifications);
+              }}
+              onProfileUpdated={(user) => {
+                setCurrentUser(user);
+                setUnreadAlerts(user.stats.unread_notifications);
+              }}
+              onLogout={() => {
+                setStoredAuthToken(null);
+                setCurrentUser(null);
+                setUnreadAlerts(0);
+              }}
+            />
+          )}
         </main>
       </div>
     </div>

@@ -347,6 +347,7 @@ def _try_gemini_synthesis(
 def _persist_mission(
     mission: MissionResponse,
     db_path: Path | None = None,
+    user_id: int = 1,
 ) -> None:
     init_db(db_path)
     now = _utc_now_iso()
@@ -355,11 +356,12 @@ def _persist_mission(
     with get_connection(db_path) as conn:
         conn.execute(
             """
-            INSERT INTO missions (mission_id, objective, execution_mode, payload_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO missions (mission_id, user_id, objective, execution_mode, payload_json, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 mission.mission_id,
+                user_id,
                 mission.objective,
                 mission.execution_mode,
                 payload_json,
@@ -392,12 +394,16 @@ def _persist_mission(
             )
 
 
-def get_mission(mission_id: str, db_path: Path | None = None) -> MissionResponse | None:
+def get_mission(
+    mission_id: str,
+    db_path: Path | None = None,
+    user_id: int = 1,
+) -> MissionResponse | None:
     init_db(db_path)
     with get_connection(db_path) as conn:
         row = conn.execute(
-            "SELECT payload_json FROM missions WHERE mission_id = ?",
-            (mission_id,),
+            "SELECT payload_json FROM missions WHERE mission_id = ? AND user_id = ?",
+            (mission_id, user_id),
         ).fetchone()
         if row is None:
             return None
@@ -437,18 +443,20 @@ def resolve_mission_action(
     action_id: str,
     decision: str,
     db_path: Path | None = None,
+    user_id: int = 1,
 ) -> MissionActionResolutionResponse | None:
     """Idempotently approve or reject a staged save_application action."""
     init_db(db_path)
     with get_connection(db_path) as conn:
         row = conn.execute(
             """
-            SELECT action_id, mission_id, tool_name, company, role,
-                   match_score, notes, status, application_id
-            FROM mission_actions
-            WHERE mission_id = ? AND action_id = ?
+            SELECT ma.action_id, ma.mission_id, ma.tool_name, ma.company, ma.role,
+                   ma.match_score, ma.notes, ma.status, ma.application_id
+            FROM mission_actions ma
+            JOIN missions m ON m.mission_id = ma.mission_id
+            WHERE ma.mission_id = ? AND ma.action_id = ? AND m.user_id = ?
             """,
-            (mission_id, action_id),
+            (mission_id, action_id, user_id),
         ).fetchone()
         if row is None:
             return None
@@ -506,10 +514,11 @@ def resolve_mission_action(
             now = _utc_now_iso()
             cursor = conn.execute(
                 """
-                INSERT INTO applications (company, role, status, match_score, notes, created_at, updated_at)
-                VALUES (?, ?, 'Saved', ?, ?, ?, ?)
+                INSERT INTO applications (user_id, company, role, status, match_score, notes, created_at, updated_at)
+                VALUES (?, ?, ?, 'Saved', ?, ?, ?, ?)
                 """,
                 (
+                    user_id,
                     row["company"],
                     row["role"],
                     row["match_score"],
@@ -615,6 +624,7 @@ def run_mission(
     client_factory: Callable[[str, int], Any] | None = None,
     custom_handlers: dict[str, Callable[[Any], Any]] | None = None,
     overall_deadline_seconds: float = OVERALL_DEADLINE_SECONDS,
+    user_id: int = 1,
 ) -> MissionResponse:
     """Execute bounded 5-role Career Mission Control and persist state to SQLite."""
     cfg = settings or get_settings()
@@ -776,5 +786,5 @@ def run_mission(
             elapsed_seconds=elapsed,
         ),
     )
-    _persist_mission(mission, db_path=resolved_db)
+    _persist_mission(mission, db_path=resolved_db, user_id=user_id)
     return mission

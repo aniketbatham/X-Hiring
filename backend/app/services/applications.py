@@ -33,15 +33,20 @@ def _row_to_application(row: Any) -> ApplicationResponse:
     )
 
 
-def list_applications(db_path: Path | None = None) -> ApplicationListResponse:
+def list_applications(
+    db_path: Path | None = None,
+    user_id: int = 1,
+) -> ApplicationListResponse:
     init_db(db_path)
     with get_connection(db_path) as conn:
         rows = conn.execute(
             """
             SELECT id, company, role, status, match_score, notes, created_at, updated_at
             FROM applications
+            WHERE user_id = ?
             ORDER BY updated_at DESC, id DESC
-            """
+            """,
+            (user_id,),
         ).fetchall()
 
     items = [_row_to_application(row) for row in rows]
@@ -58,16 +63,18 @@ def list_applications(db_path: Path | None = None) -> ApplicationListResponse:
 def create_application(
     payload: ApplicationCreate,
     db_path: Path | None = None,
+    user_id: int = 1,
 ) -> ApplicationResponse:
     init_db(db_path)
     now = _utc_now_iso()
     with get_connection(db_path) as conn:
         cursor = conn.execute(
             """
-            INSERT INTO applications (company, role, status, match_score, notes, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO applications (user_id, company, role, status, match_score, notes, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                user_id,
                 payload.company,
                 payload.role,
                 payload.status,
@@ -93,6 +100,7 @@ def update_application(
     app_id: int,
     payload: ApplicationUpdate,
     db_path: Path | None = None,
+    user_id: int = 1,
 ) -> ApplicationResponse | None:
     init_db(db_path)
     with get_connection(db_path) as conn:
@@ -100,9 +108,9 @@ def update_application(
             """
             SELECT id, company, role, status, match_score, notes, created_at, updated_at
             FROM applications
-            WHERE id = ?
+            WHERE id = ? AND user_id = ?
             """,
-            (app_id,),
+            (app_id, user_id),
         ).fetchone()
         if existing is None:
             return None
@@ -121,9 +129,9 @@ def update_application(
             """
             UPDATE applications
             SET company = ?, role = ?, status = ?, match_score = ?, notes = ?, updated_at = ?
-            WHERE id = ?
+            WHERE id = ? AND user_id = ?
             """,
-            (company, role, status, match_score, notes, updated_at, app_id),
+            (company, role, status, match_score, notes, updated_at, app_id, user_id),
         )
         updated_row = conn.execute(
             """
@@ -136,8 +144,15 @@ def update_application(
     return _row_to_application(updated_row)
 
 
-def delete_application(app_id: int, db_path: Path | None = None) -> bool:
+def delete_application(
+    app_id: int,
+    db_path: Path | None = None,
+    user_id: int = 1,
+) -> bool:
     init_db(db_path)
     with get_connection(db_path) as conn:
-        cursor = conn.execute("DELETE FROM applications WHERE id = ?", (app_id,))
+        cursor = conn.execute(
+            "DELETE FROM applications WHERE id = ? AND user_id = ?",
+            (app_id, user_id),
+        )
         return cursor.rowcount > 0

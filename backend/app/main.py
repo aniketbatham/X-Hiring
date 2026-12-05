@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile, status
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -17,6 +17,9 @@ from app.schemas import (
     ApplicationListResponse,
     ApplicationResponse,
     ApplicationUpdate,
+    AuthLoginRequest,
+    AuthRegisterRequest,
+    AuthResponse,
     CareerAdviceRequest,
     CareerAdviceResponse,
     CopilotNotificationActionResponse,
@@ -37,8 +40,10 @@ from app.schemas import (
     OpportunityRankRequest,
     OpportunityRankResponse,
     PdfExtractResponse,
+    ProfileUpdateRequest,
     QualificationProfileRequest,
     QualificationProfileResponse,
+    UserProfileResponse,
 )
 from app.services.advisor import generate_career_advice
 from app.services.applications import (
@@ -60,6 +65,15 @@ from app.services.matcher import match_texts
 from app.services.missions import get_mission, resolve_mission_action, run_mission
 from app.services.opportunities import list_demo_opportunities, rank_opportunities
 from app.services.pdf_extractor import PdfValidationError, extract_text_from_pdf_bytes
+from app.services.profiles import (
+    AuthError,
+    authenticate_user,
+    get_or_create_demo_user,
+    get_user_profile,
+    register_user,
+    update_user_profile,
+    verify_access_token,
+)
 
 logger = logging.getLogger("hiretrack")
 
@@ -104,6 +118,35 @@ if (FRONTEND_DIST_DIR / "assets").is_dir():
     app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST_DIR / "assets")), name="frontend-assets")
 
 
+def _extract_bearer_token(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+    parts = authorization.strip().split(" ", 1)
+    if len(parts) == 2 and parts[0].lower() == "bearer" and parts[1].strip():
+        return parts[1].strip()
+    return None
+
+
+def get_optional_user_id(authorization: str | None = Header(default=None)) -> int:
+    token = _extract_bearer_token(authorization)
+    if not token:
+        return 1
+    try:
+        return verify_access_token(token)
+    except AuthError:
+        return 1
+
+
+def require_user_id(authorization: str | None = Header(default=None)) -> int:
+    token = _extract_bearer_token(authorization)
+    if not token:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    try:
+        return verify_access_token(token)
+    except AuthError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
 @app.get("/health", response_model=HealthResponse)
 def health_check() -> HealthResponse:
     settings = get_settings()
@@ -112,6 +155,46 @@ def health_check() -> HealthResponse:
         service=settings.service_name,
         ai_enabled=settings.ai_enabled,
     )
+
+
+@app.post("/auth/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def register_endpoint(payload: AuthRegisterRequest) -> AuthResponse:
+    try:
+        return register_user(payload)
+    except AuthError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/auth/login", response_model=AuthResponse)
+def login_endpoint(payload: AuthLoginRequest) -> AuthResponse:
+    try:
+        return authenticate_user(payload)
+    except AuthError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@app.post("/auth/demo", response_model=AuthResponse)
+def demo_login_endpoint() -> AuthResponse:
+    return get_or_create_demo_user()
+
+
+@app.get("/profile", response_model=UserProfileResponse)
+def get_profile_endpoint(user_id: int = Depends(require_user_id)) -> UserProfileResponse:
+    profile = get_user_profile(user_id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profile not found.")
+    return profile
+
+
+@app.put("/profile", response_model=UserProfileResponse)
+def update_profile_endpoint(
+    payload: ProfileUpdateRequest,
+    user_id: int = Depends(require_user_id),
+) -> UserProfileResponse:
+    updated = update_user_profile(user_id, payload)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Profile not found.")
+    return updated
 
 
 @app.post("/match", response_model=MatchResponse)
@@ -127,8 +210,10 @@ def match_resume_to_job(payload: MatchRequest) -> MatchResponse:
 
 
 @app.get("/applications", response_model=ApplicationListResponse)
-def get_applications_endpoint() -> ApplicationListResponse:
-    return list_applications()
+def get_applications_endpoint(
+    user_id: int = Depends(get_optional_user_id),
+) -> ApplicationListResponse:
+    return list_applications(user_id=user_id)
 
 
 @app.post(
@@ -136,24 +221,31 @@ def get_applications_endpoint() -> ApplicationListResponse:
     response_model=ApplicationResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def create_application_endpoint(payload: ApplicationCreate) -> ApplicationResponse:
-    return create_application(payload)
+def create_application_endpoint(
+    payload: ApplicationCreate,
+    user_id: int = Depends(get_optional_user_id),
+) -> ApplicationResponse:
+    return create_application(payload, user_id=user_id)
 
 
 @app.patch("/applications/{app_id}", response_model=ApplicationResponse)
 def update_application_endpoint(
     app_id: int,
     payload: ApplicationUpdate,
+    user_id: int = Depends(get_optional_user_id),
 ) -> ApplicationResponse:
-    updated = update_application(app_id, payload)
+    updated = update_application(app_id, payload, user_id=user_id)
     if updated is None:
         raise HTTPException(status_code=404, detail="Application not found.")
     return updated
 
 
 @app.delete("/applications/{app_id}", response_model=DeleteResponse)
-def delete_application_endpoint(app_id: int) -> DeleteResponse:
-    deleted = delete_application(app_id)
+def delete_application_endpoint(
+    app_id: int,
+    user_id: int = Depends(get_optional_user_id),
+) -> DeleteResponse:
+    deleted = delete_application(app_id, user_id=user_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Application not found.")
     return DeleteResponse(deleted=True, id=app_id)
@@ -205,13 +297,19 @@ def rank_opportunities_endpoint(
 
 
 @app.post("/missions", response_model=MissionResponse)
-def create_mission_endpoint(payload: MissionCreateRequest) -> MissionResponse:
-    return run_mission(payload)
+def create_mission_endpoint(
+    payload: MissionCreateRequest,
+    user_id: int = Depends(get_optional_user_id),
+) -> MissionResponse:
+    return run_mission(payload, user_id=user_id)
 
 
 @app.get("/missions/{mission_id}", response_model=MissionResponse)
-def get_mission_endpoint(mission_id: str) -> MissionResponse:
-    mission = get_mission(mission_id)
+def get_mission_endpoint(
+    mission_id: str,
+    user_id: int = Depends(get_optional_user_id),
+) -> MissionResponse:
+    mission = get_mission(mission_id, user_id=user_id)
     if mission is None:
         raise HTTPException(status_code=404, detail="Mission not found.")
     return mission
@@ -224,9 +322,10 @@ def get_mission_endpoint(mission_id: str) -> MissionResponse:
 def approve_mission_action_endpoint(
     mission_id: str,
     action_id: str,
+    user_id: int = Depends(get_optional_user_id),
 ) -> MissionActionResolutionResponse:
     try:
-        result = resolve_mission_action(mission_id, action_id, decision="approve")
+        result = resolve_mission_action(mission_id, action_id, decision="approve", user_id=user_id)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     if result is None:
@@ -241,9 +340,10 @@ def approve_mission_action_endpoint(
 def reject_mission_action_endpoint(
     mission_id: str,
     action_id: str,
+    user_id: int = Depends(get_optional_user_id),
 ) -> MissionActionResolutionResponse:
     try:
-        result = resolve_mission_action(mission_id, action_id, decision="reject")
+        result = resolve_mission_action(mission_id, action_id, decision="reject", user_id=user_id)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     if result is None:
@@ -257,26 +357,34 @@ def get_evaluation_results_endpoint() -> EvaluationResponse:
 
 
 @app.get("/copilot/profile", response_model=QualificationProfileResponse | None)
-def get_copilot_profile_endpoint() -> QualificationProfileResponse | None:
-    return get_qualification_profile()
+def get_copilot_profile_endpoint(
+    user_id: int = Depends(get_optional_user_id),
+) -> QualificationProfileResponse | None:
+    return get_qualification_profile(user_id=user_id)
 
 
 @app.put("/copilot/profile", response_model=QualificationProfileResponse)
 def save_copilot_profile_endpoint(
     payload: QualificationProfileRequest,
+    user_id: int = Depends(get_optional_user_id),
 ) -> QualificationProfileResponse:
-    return save_qualification_profile(payload)
+    return save_qualification_profile(payload, user_id=user_id)
 
 
 @app.get("/copilot/notifications", response_model=list[CopilotNotificationItem])
-def get_copilot_notifications_endpoint() -> list[CopilotNotificationItem]:
-    return list_copilot_notifications()
+def get_copilot_notifications_endpoint(
+    user_id: int = Depends(get_optional_user_id),
+) -> list[CopilotNotificationItem]:
+    return list_copilot_notifications(user_id=user_id)
 
 
 @app.post("/copilot/scan", response_model=CopilotScanResponse)
-def run_copilot_scan_endpoint(payload: CopilotScanRequest) -> CopilotScanResponse:
+def run_copilot_scan_endpoint(
+    payload: CopilotScanRequest,
+    user_id: int = Depends(get_optional_user_id),
+) -> CopilotScanResponse:
     try:
-        return run_copilot_scan(payload)
+        return run_copilot_scan(payload, user_id=user_id)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -287,9 +395,10 @@ def run_copilot_scan_endpoint(payload: CopilotScanRequest) -> CopilotScanRespons
 )
 def apply_copilot_notification_endpoint(
     notification_id: int,
+    user_id: int = Depends(get_optional_user_id),
 ) -> CopilotNotificationActionResponse:
     try:
-        result = resolve_copilot_notification(notification_id, decision="apply")
+        result = resolve_copilot_notification(notification_id, decision="apply", user_id=user_id)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     if result is None:
@@ -303,9 +412,10 @@ def apply_copilot_notification_endpoint(
 )
 def dismiss_copilot_notification_endpoint(
     notification_id: int,
+    user_id: int = Depends(get_optional_user_id),
 ) -> CopilotNotificationActionResponse:
     try:
-        result = resolve_copilot_notification(notification_id, decision="dismiss")
+        result = resolve_copilot_notification(notification_id, decision="dismiss", user_id=user_id)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     if result is None:

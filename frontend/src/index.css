@@ -812,6 +812,67 @@ select:focus {
   color: #e2e8f0;
 }
 
+.profile-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.profile-avatar-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.profile-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.profile-avatar-lg {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+}
+
+.color-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.color-dot-active {
+  border-color: var(--ink);
+  transform: scale(1.08);
+}
+
 @media (max-width: 760px) {
   .header-inner {
     padding: 0.55rem 0.85rem;
@@ -822,10 +883,13 @@ select:focus {
   }
   .header-actions {
     order: 2;
+    gap: 0.35rem;
   }
   .header-actions .btn {
-    padding: 0.42rem 0.78rem;
-    font-size: 0.78rem;
+    padding: 0.38rem 0.62rem;
+    font-size: 0.74rem;
+    min-height: 36px;
+    white-space: nowrap;
   }
   .nav-tabs {
     order: 3;

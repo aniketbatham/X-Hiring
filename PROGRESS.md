@@ -90,3 +90,12 @@
 - **Verification:**
   - `xcodebuild -project apple/HireTrackAI.xcodeproj -scheme HireTrackAI-macOS -configuration Release build` -> `** BUILD SUCCEEDED **`
   - `xcodebuild -project apple/HireTrackAI.xcodeproj -scheme HireTrackAI-iOS -configuration Debug -destination 'generic/platform=iOS Simulator' build` -> `** BUILD SUCCEEDED **`
+
+
+### Profile System & Per-User Backend Isolation (2026-12-05)
+- Added `users` and `user_qualification_profiles` tables plus `user_id` isolation on `applications`, `missions`, and `copilot_notifications` in `backend/app/db.py`.
+- Added PBKDF2 password hashing, HMAC-SHA256 bearer tokens, and profile endpoints (`/auth/register`, `/auth/login`, `/auth/demo`, `/profile`) in `backend/app/services/profiles.py` and `backend/app/main.py`.
+- Added `frontend/src/components/ProfileHub.tsx`, header profile pill/avatar, and Bearer token wiring in `frontend/src/api.ts`.
+- Verification:
+  - `cd backend && .venv/bin/python -m pytest -v` -> `38 passed, 1 warning in 0.49s`
+  - `cd frontend && npm test && npm run build` -> `14 passed (14)` (`src/App.test.tsx`), `vite build` succeeded (`299ms`)
