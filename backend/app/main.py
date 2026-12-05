@@ -72,10 +72,12 @@ from app.services.profiles import (
     AuthError,
     authenticate_user,
     get_or_create_demo_user,
+    get_or_rehydrate_user_profile,
     get_user_profile,
     register_user,
     update_user_profile,
     verify_access_token,
+    verify_access_token_claims,
 )
 
 logger = logging.getLogger("hiretrack")
@@ -140,14 +142,18 @@ def get_optional_user_id(authorization: str | None = Header(default=None)) -> in
         return 1
 
 
-def require_user_id(authorization: str | None = Header(default=None)) -> int:
+def require_user_claims(authorization: str | None = Header(default=None)) -> dict[str, object]:
     token = _extract_bearer_token(authorization)
     if not token:
         raise HTTPException(status_code=401, detail="Authentication required.")
     try:
-        return verify_access_token(token)
+        return verify_access_token_claims(token)
     except AuthError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+def require_user_id(authorization: str | None = Header(default=None)) -> int:
+    return int(require_user_claims(authorization)["user_id"])
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -182,8 +188,14 @@ def demo_login_endpoint() -> AuthResponse:
 
 
 @app.get("/profile", response_model=UserProfileResponse)
-def get_profile_endpoint(user_id: int = Depends(require_user_id)) -> UserProfileResponse:
-    profile = get_user_profile(user_id)
+def get_profile_endpoint(
+    claims: dict[str, object] = Depends(require_user_claims),
+) -> UserProfileResponse:
+    profile = get_or_rehydrate_user_profile(
+        user_id=int(claims["user_id"]),
+        email=str(claims.get("email", "")),
+        full_name=str(claims.get("name", "")),
+    )
     if profile is None:
         raise HTTPException(status_code=404, detail="Profile not found.")
     return profile
@@ -192,9 +204,13 @@ def get_profile_endpoint(user_id: int = Depends(require_user_id)) -> UserProfile
 @app.put("/profile", response_model=UserProfileResponse)
 def update_profile_endpoint(
     payload: ProfileUpdateRequest,
-    user_id: int = Depends(require_user_id),
+    claims: dict[str, object] = Depends(require_user_claims),
 ) -> UserProfileResponse:
-    updated = update_user_profile(user_id, payload)
+    updated = update_user_profile(
+        int(claims["user_id"]),
+        payload,
+        fallback_email=str(claims.get("email", "")),
+    )
     if updated is None:
         raise HTTPException(status_code=404, detail="Profile not found.")
     return updated

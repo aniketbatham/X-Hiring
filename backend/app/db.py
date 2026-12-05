@@ -180,3 +180,19 @@ def init_db(db_path: Path | None = None) -> None:
             """
         )
         _ensure_column(conn, "copilot_notifications", "user_id", "INTEGER NOT NULL DEFAULT 1")
+        # Reserve id=1 for guest/unauthenticated workspace so registered users start at id >= 2
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO users (
+                id, email, password_hash, full_name, headline, degree, graduation_year,
+                location, bio, skills_json, target_roles, projects_summary,
+                min_match_score, automation_mode, portfolio_url, github_url,
+                linkedin_url, avatar_color, created_at, updated_at
+            )
+            VALUES (
+                1, 'guest@xhiring.local', '!guest!', 'Guest Workspace', '', '', '',
+                'All', '', '[]', '', '', 50.0, 'review_first', '', '', '', '#6d28d9',
+                '1970-01-01T00:00:00+00:00', '1970-01-01T00:00:00+00:00'
+            )
+            """
+        )

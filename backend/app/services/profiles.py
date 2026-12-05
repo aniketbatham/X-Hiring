@@ -60,17 +60,20 @@ def _b64_decode(token_part: str) -> bytes:
     return base64.urlsafe_b64decode(token_part + padding)
 
 
-def create_access_token(user_id: int, email: str, days_valid: int = 30) -> str:
+def create_access_token(user_id: int, email: str, full_name: str = "", days_valid: int = 30) -> str:
     """Create an HMAC-SHA256 signed bearer token."""
     exp = int((datetime.now(timezone.utc) + timedelta(days=days_valid)).timestamp())
-    payload = json.dumps({"sub": user_id, "email": email, "exp": exp}, separators=(",", ":")).encode("utf-8")
+    payload = json.dumps(
+        {"sub": user_id, "email": email, "name": full_name, "exp": exp},
+        separators=(",", ":"),
+    ).encode("utf-8")
     encoded_payload = _b64_encode(payload)
     sig = hmac.new(_auth_secret(), encoded_payload.encode("ascii"), hashlib.sha256).digest()
     return f"{encoded_payload}.{_b64_encode(sig)}"
 
 
-def verify_access_token(token: str) -> int:
-    """Verify an HMAC-SHA256 bearer token and return the user_id."""
+def verify_access_token_claims(token: str) -> dict[str, object]:
+    """Verify an HMAC-SHA256 bearer token and return its claims."""
     try:
         encoded_payload, encoded_sig = token.strip().split(".", 1)
     except ValueError as exc:
@@ -89,7 +92,16 @@ def verify_access_token(token: str) -> int:
 
     if exp < int(datetime.now(timezone.utc).timestamp()):
         raise AuthError("Session expired. Please sign in again.")
-    return user_id
+    return {
+        "user_id": user_id,
+        "email": str(payload.get("email", "")),
+        "name": str(payload.get("name", "")),
+    }
+
+
+def verify_access_token(token: str) -> int:
+    """Verify an HMAC-SHA256 bearer token and return the user_id."""
+    return int(verify_access_token_claims(token)["user_id"])
 
 
 def _normalize_skills(raw_skills: list[str]) -> list[str]:
@@ -248,7 +260,7 @@ def register_user(payload: AuthRegisterRequest, db_path: Path | None = None) -> 
         assert row is not None
         _sync_user_copilot_profile(conn, row)
         profile = _row_to_profile(conn, row)
-        token = create_access_token(profile.id, profile.email)
+        token = create_access_token(profile.id, profile.email, profile.full_name)
         return AuthResponse(token=token, user=profile)
 
 
@@ -261,7 +273,7 @@ def authenticate_user(payload: AuthLoginRequest, db_path: Path | None = None) ->
         if row is None or not _verify_password(payload.password, row["password_hash"]):
             raise AuthError("Invalid email or password.")
         profile = _row_to_profile(conn, row)
-        token = create_access_token(profile.id, profile.email)
+        token = create_access_token(profile.id, profile.email, profile.full_name)
         return AuthResponse(token=token, user=profile)
 
 
@@ -309,8 +321,40 @@ def get_or_create_demo_user(db_path: Path | None = None) -> AuthResponse:
             assert row is not None
             _sync_user_copilot_profile(conn, row)
         profile = _row_to_profile(conn, row)
-        token = create_access_token(profile.id, profile.email)
+        token = create_access_token(profile.id, profile.email, profile.full_name)
         return AuthResponse(token=token, user=profile)
+
+
+def get_or_rehydrate_user_profile(
+    user_id: int,
+    email: str = "",
+    full_name: str = "",
+    db_path: Path | None = None,
+) -> UserProfileResponse | None:
+    """Return user profile, rehydrating a minimal row if a cold serverless instance lost /tmp DB."""
+    from app.db import get_connection, init_db
+
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row is None and email:
+            now = _utc_now()
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO users (
+                    id, email, password_hash, full_name, headline, degree, graduation_year,
+                    location, bio, skills_json, target_roles, projects_summary,
+                    min_match_score, automation_mode, portfolio_url, github_url,
+                    linkedin_url, avatar_color, created_at, updated_at
+                )
+                VALUES (?, ?, '!rehydrated!', ?, 'Candidate on X Hiring', '', '', 'All', '', '[]', '', '', 50.0, 'review_first', '', '', '', '#6d28d9', ?, ?)
+                """,
+                (user_id, email, full_name or email.split("@", 1)[0], now, now),
+            )
+            row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row is None:
+            return None
+        return _row_to_profile(conn, row)
 
 
 def get_user_profile(user_id: int, db_path: Path | None = None) -> UserProfileResponse | None:
@@ -328,6 +372,7 @@ def update_user_profile(
     user_id: int,
     payload: ProfileUpdateRequest,
     db_path: Path | None = None,
+    fallback_email: str = "",
 ) -> UserProfileResponse | None:
     from app.db import get_connection, init_db
 
@@ -338,7 +383,20 @@ def update_user_profile(
     with get_connection(db_path) as conn:
         existing = conn.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
         if existing is None:
-            return None
+            if not fallback_email:
+                return None
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO users (
+                    id, email, password_hash, full_name, headline, degree, graduation_year,
+                    location, bio, skills_json, target_roles, projects_summary,
+                    min_match_score, automation_mode, portfolio_url, github_url,
+                    linkedin_url, avatar_color, created_at, updated_at
+                )
+                VALUES (?, ?, '!rehydrated!', ?, '', '', '', 'All', '', '[]', '', '', 50.0, 'review_first', '', '', '', '#6d28d9', ?, ?)
+                """,
+                (user_id, fallback_email, payload.full_name, now, now),
+            )
         conn.execute(
             """
             UPDATE users

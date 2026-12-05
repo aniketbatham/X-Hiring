@@ -846,6 +846,13 @@ select:focus {
   min-width: 0;
 }
 
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
 .profile-avatar-lg {
   width: 56px;
   height: 56px;
