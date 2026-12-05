@@ -184,6 +184,8 @@ class OpportunityItem(BaseModel):
     experience_level: str
     location: str
     description: str
+    company_overview: str = ""
+    hiring_focus: str = ""
 
 
 class OpportunityRankRequest(BaseModel):
@@ -497,6 +499,8 @@ class CommunicationTipItem(BaseModel):
 class InterviewPrepResponse(BaseModel):
     company: str
     role: str
+    company_overview: str = ""
+    hiring_focus: str = ""
     mode: Literal["gemini", "offline_fallback"]
     model: str | None
     technical_questions: list[TechnicalQuestionItem]
@@ -504,3 +508,14 @@ class InterviewPrepResponse(BaseModel):
     communication_tips: list[CommunicationTipItem]
     confidence_checklist: list[str]
     disclaimer: str
+
+
+class ApplicationDetailResponse(BaseModel):
+    application: ApplicationResponse
+    company_overview: str
+    hiring_focus: str
+    location: str
+    experience_level: str
+    matched_skills: list[str]
+    missing_skills: list[str]
+    tailored_resume_md: str | None = None

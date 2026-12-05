@@ -365,6 +365,8 @@ export interface CommunicationTipItem {
 export interface InterviewPrepResponse {
   company: string;
   role: string;
+  company_overview?: string;
+  hiring_focus?: string;
   mode: "gemini" | "offline_fallback";
   model: string | null;
   technical_questions: TechnicalQuestionItem[];
@@ -372,4 +374,15 @@ export interface InterviewPrepResponse {
   communication_tips: CommunicationTipItem[];
   confidence_checklist: string[];
   disclaimer: string;
+}
+
+export interface ApplicationDetailResponse {
+  application: ApplicationItem;
+  company_overview: string;
+  hiring_focus: string;
+  location: string;
+  experience_level: string;
+  matched_skills: string[];
+  missing_skills: string[];
+  tailored_resume_md: string | null;
 }

@@ -1,5 +1,6 @@
 import type {
   ApplicationCreatePayload,
+  ApplicationDetailResponse,
   ApplicationItem,
   ApplicationListResponse,
   ApplicationUpdatePayload,
@@ -92,6 +93,12 @@ export function deleteApplication(
   return apiRequest<{ deleted: boolean; id: number }>(`/api/applications/${id}`, {
     method: "DELETE",
   });
+}
+
+export function fetchApplicationDetail(
+  id: number
+): Promise<ApplicationDetailResponse> {
+  return apiRequest<ApplicationDetailResponse>(`/api/applications/${id}/detail`);
 }
 
 export function extractResumePdf(file: File): Promise<PdfExtractResponse> {

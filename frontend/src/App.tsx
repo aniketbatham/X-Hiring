@@ -573,7 +573,14 @@ export function App({ initialTab = "overview" }: AppProps) {
 
           {activeTab === "lab" && <IntelligenceLab />}
 
-          {activeTab === "tracker" && <ApplicationTracker />}
+          {activeTab === "tracker" && (
+            <ApplicationTracker
+              onOpenCoach={(seed) => {
+                setInterviewSeed(seed);
+                setActiveTab("coach");
+              }}
+            />
+          )}
         </main>
       </div>
     </div>

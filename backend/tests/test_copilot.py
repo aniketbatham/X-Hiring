@@ -147,3 +147,13 @@ def test_full_autopilot_auto_tailors_and_auto_applies_on_new_opportunity(
         assert len(applied_apps) == scan_data["auto_applied_count"]
         assert all(app_item["status"] == "Applied" for app_item in applied_apps)
         assert any("AutoScale Tech" in app_item["company"] for app_item in applied_apps)
+
+        # Clicking a company in Application Tracker fetches full company details + tailored resume
+        first_id = applied_apps[0]["id"]
+        detail_resp = client.get(f"/applications/{first_id}/detail")
+        assert detail_resp.status_code == 200
+        detail = detail_resp.json()
+        assert detail["application"]["id"] == first_id
+        assert detail["company_overview"]
+        assert detail["hiring_focus"]
+        assert detail["tailored_resume_md"] is not None

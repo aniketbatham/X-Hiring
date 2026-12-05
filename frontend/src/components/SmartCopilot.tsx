@@ -34,6 +34,7 @@ export function SmartCopilot({
   const [skillsInput, setSkillsInput] = useState(
     "Python, SQL, FastAPI, Machine Learning, Git, Excel"
   );
+  const [newSkillAddon, setNewSkillAddon] = useState("");
   const [projectsSummary, setProjectsSummary] = useState(
     "Built X Hiring career intelligence platform with FastAPI, SQLite, and React."
   );
@@ -133,17 +134,61 @@ export function SmartCopilot({
         automation_mode: automationMode,
       });
       setSavedProfile(saved);
-      setNotice(
-        `Qualification profile saved (${saved.recognized_skills.length} recognized skills, mode: ${
-          saved.automation_mode === "full_autopilot"
-            ? "Full Autopilot Auto-Apply"
-            : "Review First"
-        }). Now run Opportunity Watcher Scan!`
-      );
+      if (saved.automation_mode === "full_autopilot") {
+        const scanRes = await runCopilotScan({});
+        syncNotifications(scanRes.notifications);
+        if (scanRes.notifications.length > 0 && expandedId === null) {
+          setExpandedId(scanRes.notifications[0].id);
+        }
+        setNotice(
+          `Qualification profile saved (${saved.recognized_skills.length} skills). Autopilot automatically matched & applied to ${scanRes.auto_applied_count} role(s) with tailored resumes!`
+        );
+      } else {
+        setNotice(
+          `Qualification profile saved (${saved.recognized_skills.length} recognized skills, mode: Review First). Now run Opportunity Watcher Scan!`
+        );
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to save qualification profile."
       );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleAddSkillQualification() {
+    const trimmed = newSkillAddon.trim();
+    if (!trimmed) return;
+    const updatedSkills = skillsInput.trim()
+      ? `${skillsInput.trim()}, ${trimmed}`
+      : trimmed;
+    setSkillsInput(updatedSkills);
+    setNewSkillAddon("");
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      const scoreNum = Number(minMatchScore) || 55;
+      const saved = await saveCopilotProfile({
+        full_name: fullName,
+        degree,
+        graduation_year: graduationYear,
+        skills_input: updatedSkills,
+        projects_summary: projectsSummary,
+        target_roles: targetRoles,
+        preferred_location: preferredLocation,
+        min_match_score: scoreNum,
+        automation_mode: automationMode,
+      });
+      setSavedProfile(saved);
+      const scanRes = await runCopilotScan({});
+      syncNotifications(scanRes.notifications);
+      setNotice(
+        `Added '${trimmed}' to your qualifications! Re-scanned opportunities (${scanRes.auto_applied_count} new auto-applied, ${scanRes.new_notifications} new alerts).`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to add qualification.");
     } finally {
       setBusy(false);
     }
@@ -309,13 +354,29 @@ export function SmartCopilot({
 
           <div className="grid-2" style={{ marginTop: "0.85rem" }}>
             <div>
-              <label htmlFor="prof-skills">Verified Skills &amp; Coursework</label>
+              <label htmlFor="prof-skills">Verified Skills &amp; Qualifications</label>
               <textarea
                 id="prof-skills"
                 rows={3}
                 value={skillsInput}
                 onChange={(e) => setSkillsInput(e.target.value)}
               />
+              <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}>
+                <input
+                  aria-label="Add new qualification or skill"
+                  value={newSkillAddon}
+                  onChange={(e) => setNewSkillAddon(e.target.value)}
+                  placeholder="Add new skill anytime (e.g. Docker, AWS)..."
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={busy || !newSkillAddon.trim()}
+                  onClick={() => void handleAddSkillQualification()}
+                >
+                  + Add &amp; Auto-Match
+                </button>
+              </div>
             </div>
             <div>
               <label htmlFor="prof-projects">Key Projects Summary</label>

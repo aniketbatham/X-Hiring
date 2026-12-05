@@ -78,3 +78,8 @@
 - **Status:** Completed
 - **Artifacts updated:** `frontend/index.html`, `frontend/src/index.css`, `frontend/src/components/OverviewDashboard.tsx`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `34 passed`; `npm --prefix frontend test` -> `13 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`279ms`).
+
+## X Hiring Rebrand, Auto-Scan Qualification Add-On & Clickable Applied Companies
+- **Status:** Completed
+- **Artifacts updated:** `BRAINSTORM.md`, `README.md`, `PROGRESS.md`, `docs/INDEPENDENT_FEATURE_SPEC.md`, `backend/app/schemas.py`, `backend/app/services/copilot.py`, `backend/app/main.py`, `backend/tests/test_copilot.py`, `frontend/index.html`, `frontend/src/App.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/components/OverviewDashboard.tsx`, `frontend/src/components/SmartCopilot.tsx`, `frontend/src/components/ApplicationTracker.tsx`, `frontend/src/components/InterviewCoach.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `34 passed`; `npm --prefix frontend test` -> `14 passed`; `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`275ms`).

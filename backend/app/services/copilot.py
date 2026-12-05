@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, ValidationError
 from app.config import Settings, get_settings
 from app.db import get_connection, init_db
 from app.schemas import (
+    ApplicationDetailResponse,
     ApplicationResponse,
     CommunicationTipItem,
     CopilotNotificationActionResponse,
@@ -511,6 +512,106 @@ class _GeminiInterviewPayload(BaseModel):
     confidence_checklist: list[str] = Field(..., min_length=1)
 
 
+def _lookup_company_context(company: str, role: str) -> tuple[str, str, str, str]:
+    """Find matching demo opportunity metadata or synthesize clean fallback details."""
+    c_low = company.strip().lower()
+    r_low = role.strip().lower()
+    for job in DEMO_OPPORTUNITIES:
+        if job.company.lower() == c_low or (
+            c_low.replace(" (simulated drop)", "") in job.company.lower()
+            and job.role.lower() == r_low
+        ):
+            overview = (
+                job.company_overview
+                or f"{job.company} hires {job.experience_level} talent for {job.role} ({job.location}). {job.description}"
+            )
+            focus = (
+                job.hiring_focus
+                or f"Evaluates hands-on skill depth in {', '.join(job.requirements[:4])}, problem-solving clarity, and testing discipline."
+            )
+            return overview, focus, job.location, job.experience_level
+
+    overview = f"{company} — {role} opening focused on practical delivery, clean engineering, and measurable impact."
+    focus = f"Interviewers at {company} typically probe core technical fundamentals, real project trade-offs, and structured communication."
+    return overview, focus, "Global / Remote", "All Levels"
+
+
+def get_application_detail(
+    app_id: int,
+    db_path: Path | None = None,
+) -> ApplicationDetailResponse | None:
+    """Fetch tracked application enriched with company info, tailored resume, and skill gaps."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        app_row = conn.execute(
+            """
+            SELECT id, company, role, status, match_score, notes, created_at, updated_at
+            FROM applications
+            WHERE id = ?
+            """,
+            (app_id,),
+        ).fetchone()
+        if app_row is None:
+            return None
+
+        notif_row = conn.execute(
+            """
+            SELECT matched_skills_json, missing_skills_json, tailored_resume_md
+            FROM copilot_notifications
+            WHERE application_id = ?
+               OR (LOWER(company) = LOWER(?) AND LOWER(role) = LOWER(?))
+            ORDER BY id DESC
+            LIMIT 1
+            """,
+            (app_id, app_row["company"], app_row["role"]),
+        ).fetchone()
+
+    app_obj = ApplicationResponse(
+        id=int(app_row["id"]),
+        company=app_row["company"],
+        role=app_row["role"],
+        status=app_row["status"],
+        match_score=float(app_row["match_score"]) if app_row["match_score"] is not None else None,
+        notes=app_row["notes"],
+        created_at=app_row["created_at"],
+        updated_at=app_row["updated_at"],
+    )
+
+    overview, focus, location, exp_level = _lookup_company_context(
+        app_obj.company, app_obj.role
+    )
+    matched: list[str] = []
+    missing: list[str] = []
+    tailored_md: str | None = None
+
+    if notif_row is not None:
+        matched = json.loads(notif_row["matched_skills_json"])
+        missing = json.loads(notif_row["missing_skills_json"])
+        tailored_md = notif_row["tailored_resume_md"]
+    else:
+        profile = get_qualification_profile(db_path=db_path)
+        for job in DEMO_OPPORTUNITIES:
+            if job.company.lower() == app_obj.company.lower():
+                if profile:
+                    m = compute_match(profile.recognized_skills, job.requirements, job.weights)
+                    matched = m.matched_skills
+                    missing = m.missing_skills
+                else:
+                    missing = list(job.requirements)
+                break
+
+    return ApplicationDetailResponse(
+        application=app_obj,
+        company_overview=overview,
+        hiring_focus=focus,
+        location=location,
+        experience_level=exp_level,
+        matched_skills=matched,
+        missing_skills=missing,
+        tailored_resume_md=tailored_md,
+    )
+
+
 def _build_offline_interview_prep(req: InterviewPrepRequest, reason: str) -> InterviewPrepResponse:
     focus_skills = list(dict.fromkeys([*req.matched_skills, *req.missing_skills]))[:5]
     if not focus_skills:
@@ -584,9 +685,13 @@ def _build_offline_interview_prep(req: InterviewPrepRequest, reason: str) -> Int
         "Speak slowly, pause after each sentence, and end technical answers with how you tested/verified them.",
     ]
 
+    overview, focus, _loc, _exp = _lookup_company_context(req.company, req.role)
+
     return InterviewPrepResponse(
         company=req.company,
         role=req.role,
+        company_overview=overview,
+        hiring_focus=focus,
         mode="offline_fallback",
         model=None,
         technical_questions=questions,
@@ -647,9 +752,12 @@ def generate_interview_prep(
             parsed = _GeminiInterviewPayload.model_validate(
                 json.loads(getattr(resp, "text", None) or "")
             )
+            overview, focus, _loc, _exp = _lookup_company_context(req.company, req.role)
             return InterviewPrepResponse(
                 company=req.company,
                 role=req.role,
+                company_overview=overview,
+                hiring_focus=focus,
                 mode="gemini",
                 model=cfg.gemini_model,
                 technical_questions=parsed.technical_questions,
