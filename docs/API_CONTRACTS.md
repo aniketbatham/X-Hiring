@@ -64,3 +64,10 @@ Allowed statuses: `"Saved"`, `"Applied"`, `"Interviewing"`, `"Offer"`, `"Rejecte
 
 ## 8. Intelligence Lab (`M8`)
 - `GET /evaluation/results` -> dataset version, split counts (`development`, `held_out`), baseline vs context-aware micro `precision`, `recall`, `f1`, `tp`/`fp`/`fn`, per-example predictions, supporting excerpts, evidence labels, and failure cases.
+
+## 9. Smart Qualification Copilot & Interview Coach (`Independent Feature`)
+- `GET /copilot/profile`, `PUT /copilot/profile` -> save student qualification profile & extract canonical skills.
+- `GET /copilot/notifications` -> list matched opportunity alerts + tailored resume drafts.
+- `POST /copilot/scan` -> match qualification profile against opportunities (including optional `simulated_opportunity` drop), generate truthful tailored resume drafts, and create unread notifications.
+- `POST /copilot/notifications/{id}/apply`, `POST /copilot/notifications/{id}/dismiss` -> idempotent 1-click apply (creates `Applied` record in `applications`) or dismiss.
+- `POST /interview-prep` -> company- & role-specific technical practice questions, knowledge boosters, and STAR/communication confidence tips (`gemini` or `offline_fallback`).

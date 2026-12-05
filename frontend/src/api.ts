@@ -5,8 +5,14 @@ import type {
   ApplicationUpdatePayload,
   CareerAdvicePayload,
   CareerAdviceResponse,
+  CopilotNotificationActionResponse,
+  CopilotNotificationItem,
+  CopilotScanPayload,
+  CopilotScanResponse,
   EvaluationResponse,
   HealthResponse,
+  InterviewPrepPayload,
+  InterviewPrepResponse,
   MatchRequestPayload,
   MatchResponse,
   MissionActionResolutionResponse,
@@ -16,6 +22,8 @@ import type {
   OpportunityRankPayload,
   OpportunityRankResponse,
   PdfExtractResponse,
+  QualificationProfilePayload,
+  QualificationProfileResponse,
 } from "./types";
 
 async function parseError(res: Response): Promise<string> {
@@ -151,4 +159,60 @@ export function rejectMissionAction(
 
 export function fetchEvaluationResults(): Promise<EvaluationResponse> {
   return apiRequest<EvaluationResponse>("/api/evaluation/results");
+}
+
+export function fetchCopilotProfile(): Promise<QualificationProfileResponse | null> {
+  return apiRequest<QualificationProfileResponse | null>("/api/copilot/profile");
+}
+
+export function saveCopilotProfile(
+  payload: QualificationProfilePayload
+): Promise<QualificationProfileResponse> {
+  return apiRequest<QualificationProfileResponse>("/api/copilot/profile", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchCopilotNotifications(): Promise<CopilotNotificationItem[]> {
+  return apiRequest<CopilotNotificationItem[]>("/api/copilot/notifications");
+}
+
+export function runCopilotScan(
+  payload: CopilotScanPayload
+): Promise<CopilotScanResponse> {
+  return apiRequest<CopilotScanResponse>("/api/copilot/scan", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function applyCopilotNotification(
+  id: number
+): Promise<CopilotNotificationActionResponse> {
+  return apiRequest<CopilotNotificationActionResponse>(
+    `/api/copilot/notifications/${id}/apply`,
+    { method: "POST" }
+  );
+}
+
+export function dismissCopilotNotification(
+  id: number
+): Promise<CopilotNotificationActionResponse> {
+  return apiRequest<CopilotNotificationActionResponse>(
+    `/api/copilot/notifications/${id}/dismiss`,
+    { method: "POST" }
+  );
+}
+
+export function generateInterviewPrep(
+  payload: InterviewPrepPayload
+): Promise<InterviewPrepResponse> {
+  return apiRequest<InterviewPrepResponse>("/api/interview-prep", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
 }

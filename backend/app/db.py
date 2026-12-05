@@ -82,3 +82,38 @@ def init_db(db_path: Path | None = None) -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS qualification_profiles (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                full_name TEXT NOT NULL,
+                degree TEXT NOT NULL,
+                graduation_year TEXT NOT NULL,
+                recognized_skills_json TEXT NOT NULL,
+                projects_summary TEXT NOT NULL DEFAULT '',
+                target_roles TEXT NOT NULL DEFAULT '',
+                preferred_location TEXT NOT NULL DEFAULT 'All',
+                min_match_score REAL NOT NULL DEFAULT 50.0,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS copilot_notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                opportunity_id TEXT NOT NULL UNIQUE,
+                company TEXT NOT NULL,
+                role TEXT NOT NULL,
+                match_score REAL NOT NULL,
+                matched_skills_json TEXT NOT NULL,
+                missing_skills_json TEXT NOT NULL,
+                tailored_resume_md TEXT NOT NULL,
+                message TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('unread_pending', 'applied', 'dismissed')),
+                application_id INTEGER NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )

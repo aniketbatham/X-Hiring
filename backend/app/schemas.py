@@ -376,3 +376,125 @@ class EvaluationResponse(BaseModel):
     failure_cases: list[EvaluationExampleResult]
     limitations: list[str]
     proficiency_note: str
+
+
+class QualificationProfileRequest(BaseModel):
+    full_name: str = Field(..., min_length=1, max_length=120)
+    degree: str = Field(..., min_length=1, max_length=160)
+    graduation_year: str = Field(..., min_length=2, max_length=20)
+    skills_input: str = Field(..., min_length=1, max_length=10000)
+    projects_summary: str = Field(default="", max_length=2000)
+    target_roles: str = Field(default="", max_length=300)
+    preferred_location: str = Field(default="All", max_length=80)
+    min_match_score: float = Field(default=50.0, ge=0.0, le=100.0)
+
+    @field_validator("full_name", "degree", "graduation_year", "skills_input")
+    @classmethod
+    def _clean_required(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field must not be blank.")
+        return cleaned
+
+
+class QualificationProfileResponse(BaseModel):
+    full_name: str
+    degree: str
+    graduation_year: str
+    recognized_skills: list[str]
+    projects_summary: str
+    target_roles: str
+    preferred_location: str
+    min_match_score: float
+    updated_at: str
+
+
+class SimulatedOpportunityInput(BaseModel):
+    company: str = Field(..., min_length=1, max_length=160)
+    role: str = Field(..., min_length=1, max_length=160)
+    location: str = Field(default="Remote", max_length=80)
+    experience_level: str = Field(default="Intern", max_length=80)
+    description: str = Field(..., min_length=1, max_length=2000)
+
+
+class CopilotScanRequest(BaseModel):
+    simulated_opportunity: SimulatedOpportunityInput | None = None
+
+
+CopilotNotificationStatus = Literal["unread_pending", "applied", "dismissed"]
+
+
+class CopilotNotificationItem(BaseModel):
+    id: int
+    opportunity_id: str
+    company: str
+    role: str
+    match_score: float
+    matched_skills: list[str]
+    missing_skills: list[str]
+    tailored_resume_md: str
+    message: str
+    status: CopilotNotificationStatus
+    application_id: int | None
+    created_at: str
+    updated_at: str
+
+
+class CopilotScanResponse(BaseModel):
+    new_notifications: int
+    unread_count: int
+    notifications: list[CopilotNotificationItem]
+    mode: Literal["gemini", "offline_fallback"]
+
+
+class CopilotNotificationActionResponse(BaseModel):
+    notification: CopilotNotificationItem
+    already_processed: bool
+    application: ApplicationResponse | None = None
+
+
+class InterviewPrepRequest(BaseModel):
+    company: str = Field(..., min_length=1, max_length=160)
+    role: str = Field(..., min_length=1, max_length=160)
+    matched_skills: list[str] = Field(default_factory=list, max_length=40)
+    missing_skills: list[str] = Field(default_factory=list, max_length=40)
+    projects_summary: str = Field(default="", max_length=1500)
+
+    @field_validator("company", "role")
+    @classmethod
+    def _clean_company_role(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Company and role must not be blank.")
+        return cleaned
+
+
+class TechnicalQuestionItem(BaseModel):
+    topic: str
+    question: str
+    why_asked: str
+    key_points: list[str]
+
+
+class KnowledgeBoosterItem(BaseModel):
+    concept: str
+    summary: str
+    quick_example: str
+
+
+class CommunicationTipItem(BaseModel):
+    title: str
+    tip: str
+    sample_phrase: str
+
+
+class InterviewPrepResponse(BaseModel):
+    company: str
+    role: str
+    mode: Literal["gemini", "offline_fallback"]
+    model: str | None
+    technical_questions: list[TechnicalQuestionItem]
+    knowledge_boosters: list[KnowledgeBoosterItem]
+    communication_tips: list[CommunicationTipItem]
+    confidence_checklist: list[str]
+    disclaimer: str

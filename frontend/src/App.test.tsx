@@ -456,4 +456,112 @@ describe("Resume Analyzer (M2)", () => {
     expect(screen.getByText("96.08%")).toBeInTheDocument();
     expect(screen.getByText(/python \[negated\]/i)).toBeInTheDocument();
   });
+
+  it("runs Smart Copilot profile scan, previews tailored resume, and opens Interview Coach", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify(null), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            full_name: "Aniket Sharma",
+            degree: "B.Tech CS",
+            graduation_year: "2026",
+            recognized_skills: ["python", "sql"],
+            projects_summary: "HireTrack AI",
+            target_roles: "AI Intern",
+            preferred_location: "All",
+            min_match_score: 50,
+            updated_at: "2026-12-05T10:00:00Z",
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            new_notifications: 1,
+            unread_count: 1,
+            mode: "offline_fallback",
+            notifications: [
+              {
+                id: 1,
+                opportunity_id: "sim-1",
+                company: "BharatAI Labs",
+                role: "AI Intern",
+                match_score: 80,
+                matched_skills: ["python", "sql"],
+                missing_skills: ["docker"],
+                tailored_resume_md: "# Aniket Sharma — Tailored Resume Draft",
+                message: "New 80% match: AI Intern at BharatAI Labs.",
+                status: "unread_pending",
+                application_id: null,
+                created_at: "2026-12-05T10:00:00Z",
+                updated_at: "2026-12-05T10:00:00Z",
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /smart copilot/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save qualification profile/i }));
+    expect(await screen.findByText(/qualification profile saved/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /run opportunity watcher scan/i }));
+    expect(await screen.findByText(/new 80% match/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /preview tailored resume/i }));
+    expect(screen.getByText(/aniket sharma — tailored resume draft/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /prepare interview/i }));
+    expect(screen.getByRole("heading", { name: /interview & confidence coach/i })).toBeInTheDocument();
+  });
+
+  it("generates Interview Coach technical questions and confidence tips", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            company: "VectorForge AI (Demo)",
+            role: "AI Engineer Intern",
+            mode: "offline_fallback",
+            model: null,
+            technical_questions: [
+              {
+                topic: "docker",
+                question: "How do you keep Docker images small?",
+                why_asked: "Gap check",
+                key_points: ["Use slim base image"],
+              },
+            ],
+            knowledge_boosters: [
+              {
+                concept: "DOCKER Readiness",
+                summary: "Understand container layers.",
+                quick_example: "Walk through a Dockerfile.",
+              },
+            ],
+            communication_tips: [
+              {
+                title: "Use STAR for Technical Stories",
+                tip: "Keep answers structured under 90 seconds.",
+                sample_phrase: "In my project, I built validation...",
+              },
+            ],
+            confidence_checklist: ["Speak slowly and pause."],
+            disclaimer: "Offline deterministic interview coach.",
+          }),
+          { status: 200 }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /interview coach/i }));
+    fireEvent.click(screen.getByRole("button", { name: /generate interview prep/i }));
+
+    expect(await screen.findByText(/how do you keep docker images small\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/use star for technical stories/i)).toBeInTheDocument();
+  });
 });

@@ -53,3 +53,18 @@
 - **Artifacts created/updated:** `backend/app/schemas.py`, `backend/app/services/evaluation.py`, `backend/app/main.py`, `backend/tests/test_evaluation.py`, `frontend/src/components/IntelligenceLab.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
 - **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `31 passed` (28 synthetic cases across 14 dev + 14 held-out, manual 75/60/66.7 math check, negation/future-intent evidence labels, genuine failure cases preserved); `npm --prefix frontend test` -> `9 passed`; `npm --prefix frontend run build` -> succeeded.
 - **Next step:** Independent Feature — Smart Qualification Copilot (auto-tailored resume drafts + notification feed + 1-click approve & apply) and Company-Specific Interview & Confidence Coach.
+
+## Independent Feature — Smart Qualification Copilot & Interview Confidence Coach
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/copilot.py`, `backend/app/main.py`, `backend/tests/test_copilot.py`, `frontend/src/components/SmartCopilot.tsx`, `frontend/src/components/InterviewCoach.tsx`, `docs/INDEPENDENT_FEATURE_SPEC.md`, `docs/API_CONTRACTS.md`.
+- **Verification:** Covered in `backend/tests/test_copilot.py` (profile save, scan with simulated opportunity drop, tailored resume draft, idempotent apply, offline interview prep) and `frontend/src/App.test.tsx`.
+
+## M9 & M10 — Product-Quality UI, Verification & Documentation
+- **Status:** Completed
+- **Artifacts created/updated:** `frontend/src/components/OverviewDashboard.tsx`, `frontend/src/index.css` (light/dark design tokens, notification badge, responsive layout), `frontend/src/App.tsx`, `README.md`, `PROGRESS.md`.
+- **Verification (exact post-final-edit outputs):**
+  - `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `33 passed, 3 warnings in 0.53s`
+  - `npm --prefix frontend test` -> `11 passed` (`src/App.test.tsx`, 11/11)
+  - `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`38 modules transformed`, `267ms`)
+  - API smoke script (`AI_ENABLED=false`, temp SQLite DB) -> `health ok`, `match_std 60.0`, `match_weighted 80.0`, `match_insufficient None`, `pdf 1 page / 88 chars`, `13 demo opps`, `eval overall 86.3 -> 97.64`, `eval held_out 84.85 -> 96.43`, `copilot 2 notifications`, `interview-prep 3+ technical questions`.
+- **Not run / Limitations:** Live Gemini API quota call and headless browser E2E not run; all AI paths verified via mocked tests and deterministic offline fallback.

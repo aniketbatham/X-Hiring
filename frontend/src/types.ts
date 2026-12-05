@@ -267,3 +267,104 @@ export interface EvaluationResponse {
   limitations: string[];
   proficiency_note: string;
 }
+
+export interface QualificationProfilePayload {
+  full_name: string;
+  degree: string;
+  graduation_year: string;
+  skills_input: string;
+  projects_summary: string;
+  target_roles: string;
+  preferred_location: string;
+  min_match_score: number;
+}
+
+export interface QualificationProfileResponse {
+  full_name: string;
+  degree: string;
+  graduation_year: string;
+  recognized_skills: string[];
+  projects_summary: string;
+  target_roles: string;
+  preferred_location: string;
+  min_match_score: number;
+  updated_at: string;
+}
+
+export interface CopilotNotificationItem {
+  id: number;
+  opportunity_id: string;
+  company: string;
+  role: string;
+  match_score: number;
+  matched_skills: string[];
+  missing_skills: string[];
+  tailored_resume_md: string;
+  message: string;
+  status: "unread_pending" | "applied" | "dismissed";
+  application_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CopilotScanPayload {
+  simulated_opportunity?: {
+    company: string;
+    role: string;
+    location: string;
+    experience_level: string;
+    description: string;
+  };
+}
+
+export interface CopilotScanResponse {
+  new_notifications: number;
+  unread_count: number;
+  notifications: CopilotNotificationItem[];
+  mode: "gemini" | "offline_fallback";
+}
+
+export interface CopilotNotificationActionResponse {
+  notification: CopilotNotificationItem;
+  already_processed: boolean;
+  application: ApplicationItem | null;
+}
+
+export interface InterviewPrepPayload {
+  company: string;
+  role: string;
+  matched_skills: string[];
+  missing_skills: string[];
+  projects_summary?: string;
+}
+
+export interface TechnicalQuestionItem {
+  topic: string;
+  question: string;
+  why_asked: string;
+  key_points: string[];
+}
+
+export interface KnowledgeBoosterItem {
+  concept: string;
+  summary: string;
+  quick_example: string;
+}
+
+export interface CommunicationTipItem {
+  title: string;
+  tip: string;
+  sample_phrase: string;
+}
+
+export interface InterviewPrepResponse {
+  company: string;
+  role: string;
+  mode: "gemini" | "offline_fallback";
+  model: string | null;
+  technical_questions: TechnicalQuestionItem[];
+  knowledge_boosters: KnowledgeBoosterItem[];
+  communication_tips: CommunicationTipItem[];
+  confidence_checklist: string[];
+  disclaimer: string;
+}

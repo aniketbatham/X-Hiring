@@ -16,9 +16,15 @@ from app.schemas import (
     ApplicationUpdate,
     CareerAdviceRequest,
     CareerAdviceResponse,
+    CopilotNotificationActionResponse,
+    CopilotNotificationItem,
+    CopilotScanRequest,
+    CopilotScanResponse,
     DeleteResponse,
     EvaluationResponse,
     HealthResponse,
+    InterviewPrepRequest,
+    InterviewPrepResponse,
     MatchRequest,
     MatchResponse,
     MissionActionResolutionResponse,
@@ -28,6 +34,8 @@ from app.schemas import (
     OpportunityRankRequest,
     OpportunityRankResponse,
     PdfExtractResponse,
+    QualificationProfileRequest,
+    QualificationProfileResponse,
 )
 from app.services.advisor import generate_career_advice
 from app.services.applications import (
@@ -35,6 +43,14 @@ from app.services.applications import (
     delete_application,
     list_applications,
     update_application,
+)
+from app.services.copilot import (
+    generate_interview_prep,
+    get_qualification_profile,
+    list_copilot_notifications,
+    resolve_copilot_notification,
+    run_copilot_scan,
+    save_qualification_profile,
 )
 from app.services.evaluation import run_evaluation
 from app.services.matcher import match_texts
@@ -53,7 +69,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="HireTrack AI API",
-    version="0.2.0",
+    version="0.3.0",
     description="Local-first career intelligence backend.",
     lifespan=lifespan,
 )
@@ -189,11 +205,6 @@ def approve_mission_action_endpoint(
     return result
 
 
-@app.get("/evaluation/results", response_model=EvaluationResponse)
-def get_evaluation_results_endpoint() -> EvaluationResponse:
-    return run_evaluation()
-
-
 @app.post(
     "/missions/{mission_id}/actions/{action_id}/reject",
     response_model=MissionActionResolutionResponse,
@@ -214,3 +225,65 @@ def reject_mission_action_endpoint(
 @app.get("/evaluation/results", response_model=EvaluationResponse)
 def get_evaluation_results_endpoint() -> EvaluationResponse:
     return run_evaluation()
+
+
+@app.get("/copilot/profile", response_model=QualificationProfileResponse | None)
+def get_copilot_profile_endpoint() -> QualificationProfileResponse | None:
+    return get_qualification_profile()
+
+
+@app.put("/copilot/profile", response_model=QualificationProfileResponse)
+def save_copilot_profile_endpoint(
+    payload: QualificationProfileRequest,
+) -> QualificationProfileResponse:
+    return save_qualification_profile(payload)
+
+
+@app.get("/copilot/notifications", response_model=list[CopilotNotificationItem])
+def get_copilot_notifications_endpoint() -> list[CopilotNotificationItem]:
+    return list_copilot_notifications()
+
+
+@app.post("/copilot/scan", response_model=CopilotScanResponse)
+def run_copilot_scan_endpoint(payload: CopilotScanRequest) -> CopilotScanResponse:
+    try:
+        return run_copilot_scan(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post(
+    "/copilot/notifications/{notification_id}/apply",
+    response_model=CopilotNotificationActionResponse,
+)
+def apply_copilot_notification_endpoint(
+    notification_id: int,
+) -> CopilotNotificationActionResponse:
+    try:
+        result = resolve_copilot_notification(notification_id, decision="apply")
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Notification not found.")
+    return result
+
+
+@app.post(
+    "/copilot/notifications/{notification_id}/dismiss",
+    response_model=CopilotNotificationActionResponse,
+)
+def dismiss_copilot_notification_endpoint(
+    notification_id: int,
+) -> CopilotNotificationActionResponse:
+    try:
+        result = resolve_copilot_notification(notification_id, decision="dismiss")
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Notification not found.")
+    return result
+
+
+@app.post("/interview-prep", response_model=InterviewPrepResponse)
+def interview_prep_endpoint(payload: InterviewPrepRequest) -> InterviewPrepResponse:
+    return generate_interview_prep(payload)

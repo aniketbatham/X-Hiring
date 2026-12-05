@@ -1,15 +1,30 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
-import { analyzeMatch, extractResumePdf, generateCareerAdvice } from "./api";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  analyzeMatch,
+  extractResumePdf,
+  generateCareerAdvice,
+} from "./api";
 import { ApplicationTracker } from "./components/ApplicationTracker";
 import { IntelligenceLab } from "./components/IntelligenceLab";
+import { InterviewCoach, type InterviewSeed } from "./components/InterviewCoach";
 import { MissionControl } from "./components/MissionControl";
 import { OpportunityExplorer } from "./components/OpportunityExplorer";
+import { OverviewDashboard } from "./components/OverviewDashboard";
+import { SmartCopilot } from "./components/SmartCopilot";
 import type { CareerAdviceResponse, MatchResponse } from "./types";
 
 const SAMPLE_RESUME = "Experienced with Python, SQL, Excel and Tableau.";
 const SAMPLE_JD = "Required skills: Python, SQL, Excel, AWS and Docker.";
 
-type TabKey = "analyzer" | "explorer" | "mission" | "lab" | "tracker";
+type TabKey =
+  | "analyzer"
+  | "overview"
+  | "copilot"
+  | "coach"
+  | "explorer"
+  | "mission"
+  | "lab"
+  | "tracker";
 
 function parseWeightInput(raw: string): Record<string, number> {
   const weights: Record<string, number> = {};
@@ -33,6 +48,10 @@ function parseWeightInput(raw: string): Record<string, number> {
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>("analyzer");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
+  const [interviewSeed, setInterviewSeed] = useState<InterviewSeed | null>(null);
+
   const [resumeText, setResumeText] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [scoringMode, setScoringMode] = useState<"standard" | "weighted">("standard");
@@ -46,6 +65,10 @@ export function App() {
   const [adviceLoading, setAdviceLoading] = useState(false);
   const [adviceError, setAdviceError] = useState<string | null>(null);
   const [advice, setAdvice] = useState<CareerAdviceResponse | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
 
   async function handlePdfUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -144,12 +167,30 @@ export function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand">
-          <h1>HireTrack AI</h1>
-          <p>Local-first career intelligence for students &amp; early-career talent</p>
+        <div className="topbar-row">
+          <div className="brand">
+            <h1>HireTrack AI</h1>
+            <p>Local-first career intelligence for students &amp; early-career talent</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-label="Toggle color theme"
+            onClick={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+          >
+            {theme === "light" ? "Dark Mode" : "Light Mode"}
+          </button>
         </div>
 
         <nav className="nav-tabs" aria-label="Primary navigation">
+          <button
+            type="button"
+            className="nav-tab"
+            aria-current={activeTab === "overview" ? "page" : undefined}
+            onClick={() => setActiveTab("overview")}
+          >
+            Overview
+          </button>
           <button
             type="button"
             className="nav-tab"
@@ -157,6 +198,23 @@ export function App() {
             onClick={() => setActiveTab("analyzer")}
           >
             Resume Analyzer
+          </button>
+          <button
+            type="button"
+            className="nav-tab"
+            aria-current={activeTab === "copilot" ? "page" : undefined}
+            onClick={() => setActiveTab("copilot")}
+          >
+            Smart Copilot
+            {unreadAlerts > 0 && <span className="badge-count">{unreadAlerts}</span>}
+          </button>
+          <button
+            type="button"
+            className="nav-tab"
+            aria-current={activeTab === "coach" ? "page" : undefined}
+            onClick={() => setActiveTab("coach")}
+          >
+            Interview Coach
           </button>
           <button
             type="button"
@@ -194,6 +252,13 @@ export function App() {
       </header>
 
       <main>
+        {activeTab === "overview" && (
+          <OverviewDashboard
+            onNavigate={(tab) => setActiveTab(tab)}
+            onUnreadCountChange={setUnreadAlerts}
+          />
+        )}
+
         {activeTab === "analyzer" && (
           <section className="card" aria-labelledby="analyzer-heading">
             <h2 id="analyzer-heading">Resume Analyzer</h2>
@@ -420,6 +485,18 @@ export function App() {
             )}
           </section>
         )}
+
+        {activeTab === "copilot" && (
+          <SmartCopilot
+            onUnreadCountChange={setUnreadAlerts}
+            onStartInterviewPrep={(seed) => {
+              setInterviewSeed(seed);
+              setActiveTab("coach");
+            }}
+          />
+        )}
+
+        {activeTab === "coach" && <InterviewCoach seed={interviewSeed} />}
 
         {activeTab === "explorer" && (
           <OpportunityExplorer initialResumeText={resumeText} />
