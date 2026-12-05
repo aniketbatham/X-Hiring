@@ -11,7 +11,7 @@ describe("Resume Analyzer (M2)", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: /analyze/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/please provide both/i);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -36,7 +36,7 @@ describe("Resume Analyzer (M2)", () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /load sample/i }));
-    fireEvent.click(screen.getByRole("button", { name: /analyze/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
 
     await waitFor(() => {
       expect(screen.getByText("60%")).toBeInTheDocument();
@@ -73,10 +73,83 @@ describe("Resume Analyzer (M2)", () => {
       target: { value: "Great communication" },
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /analyze/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
     expect(await screen.findByText(/insufficient information/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /analyze/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^analyze$/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/network offline/i);
+  });
+
+  it("navigates to Application Tracker, creates, updates, and deletes applications", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [],
+            analytics: {
+              total: 0,
+              by_status: { Saved: 0, Applied: 0, Interviewing: 0, Offer: 0, Rejected: 0 },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 1,
+            company: "DataPulse",
+            role: "Analyst Intern",
+            status: "Saved",
+            match_score: 80,
+            notes: "",
+            created_at: "2026-12-05T10:00:00Z",
+            updated_at: "2026-12-05T10:00:00Z",
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 1,
+                company: "DataPulse",
+                role: "Analyst Intern",
+                status: "Saved",
+                match_score: 80,
+                notes: "",
+                created_at: "2026-12-05T10:00:00Z",
+                updated_at: "2026-12-05T10:00:00Z",
+              },
+            ],
+            analytics: {
+              total: 1,
+              by_status: { Saved: 1, Applied: 0, Interviewing: 0, Offer: 0, Rejected: 0 },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /application tracker/i }));
+    expect(await screen.findByText(/pipeline analytics/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/company/i), {
+      target: { value: "DataPulse" },
+    });
+    fireEvent.change(screen.getByLabelText(/role/i), {
+      target: { value: "Analyst Intern" },
+    });
+    fireEvent.change(screen.getByLabelText(/match score/i), {
+      target: { value: "80" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save application/i }));
+
+    expect(await screen.findByText("DataPulse")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

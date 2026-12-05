@@ -1,4 +1,12 @@
-import type { HealthResponse, MatchRequestPayload, MatchResponse } from "./types";
+import type {
+  ApplicationCreatePayload,
+  ApplicationItem,
+  ApplicationListResponse,
+  ApplicationUpdatePayload,
+  HealthResponse,
+  MatchRequestPayload,
+  MatchResponse,
+} from "./types";
 
 async function parseError(res: Response): Promise<string> {
   try {
@@ -32,5 +40,38 @@ export function analyzeMatch(payload: MatchRequestPayload): Promise<MatchRespons
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+  });
+}
+
+export function fetchApplications(): Promise<ApplicationListResponse> {
+  return apiRequest<ApplicationListResponse>("/api/applications");
+}
+
+export function createApplication(
+  payload: ApplicationCreatePayload
+): Promise<ApplicationItem> {
+  return apiRequest<ApplicationItem>("/api/applications", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateApplication(
+  id: number,
+  payload: ApplicationUpdatePayload
+): Promise<ApplicationItem> {
+  return apiRequest<ApplicationItem>(`/api/applications/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteApplication(
+  id: number
+): Promise<{ deleted: boolean; id: number }> {
+  return apiRequest<{ deleted: boolean; id: number }>(`/api/applications/${id}`, {
+    method: "DELETE",
   });
 }

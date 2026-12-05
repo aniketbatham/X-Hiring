@@ -2,20 +2,45 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import logging
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, status
 
 from app.config import get_settings
-from app.schemas import HealthResponse, MatchRequest, MatchResponse
+from app.db import init_db
+from app.schemas import (
+    ApplicationCreate,
+    ApplicationListResponse,
+    ApplicationResponse,
+    ApplicationUpdate,
+    DeleteResponse,
+    HealthResponse,
+    MatchRequest,
+    MatchResponse,
+)
+from app.services.applications import (
+    create_application,
+    delete_application,
+    list_applications,
+    update_application,
+)
 from app.services.matcher import match_texts
 
 logger = logging.getLogger("hiretrack")
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
 app = FastAPI(
     title="HireTrack AI API",
-    version="0.1.0",
+    version="0.2.0",
     description="Local-first career intelligence backend.",
+    lifespan=lifespan,
 )
 
 
@@ -39,3 +64,36 @@ def match_resume_to_job(payload: MatchRequest) -> MatchResponse:
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/applications", response_model=ApplicationListResponse)
+def get_applications_endpoint() -> ApplicationListResponse:
+    return list_applications()
+
+
+@app.post(
+    "/applications",
+    response_model=ApplicationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_application_endpoint(payload: ApplicationCreate) -> ApplicationResponse:
+    return create_application(payload)
+
+
+@app.patch("/applications/{app_id}", response_model=ApplicationResponse)
+def update_application_endpoint(
+    app_id: int,
+    payload: ApplicationUpdate,
+) -> ApplicationResponse:
+    updated = update_application(app_id, payload)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Application not found.")
+    return updated
+
+
+@app.delete("/applications/{app_id}", response_model=DeleteResponse)
+def delete_application_endpoint(app_id: int) -> DeleteResponse:
+    deleted = delete_application(app_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Application not found.")
+    return DeleteResponse(deleted=True, id=app_id)

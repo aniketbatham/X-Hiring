@@ -17,3 +17,9 @@
 - **Artifacts created:** `frontend/package.json`, `frontend/package-lock.json`, `frontend/vite.config.ts`, `frontend/tsconfig.json`, `frontend/index.html`, `frontend/src/main.tsx`, `frontend/src/App.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/index.css`, `frontend/src/setupTests.ts`, `frontend/src/App.test.tsx`.
 - **Verification:** `npm --prefix frontend test` -> `3 passed` (validation, `/api/match` score/skill pills, `insufficient_information` + error state); `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded in 255ms.
 - **Next step:** M3 — Persistent SQLite application tracking (`GET/POST /applications`, `PATCH/DELETE /applications/{id}`) and React Application Tracker view.
+
+## M3 — Persistence & Application Tracking
+- **Status:** Completed
+- **Artifacts created/updated:** `backend/app/db.py`, `backend/app/services/applications.py`, `backend/app/schemas.py`, `backend/app/main.py`, `backend/tests/test_applications.py`, `frontend/src/components/ApplicationTracker.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `10 passed` (includes SQLite persistence across simulated restart and 404/422 guards); `npm --prefix frontend test` -> `4 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M4 — Validated PDF processing (`POST /resume/extract` with PyPDF, <= 5 MB, <= 20 pages, no upload retention).

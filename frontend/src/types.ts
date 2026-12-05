@@ -28,3 +28,55 @@ export interface MatchRequestPayload {
   job_description: string;
   weights?: Record<string, number>;
 }
+
+export type ApplicationStatus =
+  | "Saved"
+  | "Applied"
+  | "Interviewing"
+  | "Offer"
+  | "Rejected";
+
+export const APPLICATION_STATUSES: ApplicationStatus[] = [
+  "Saved",
+  "Applied",
+  "Interviewing",
+  "Offer",
+  "Rejected",
+];
+
+export interface ApplicationItem {
+  id: number;
+  company: string;
+  role: string;
+  status: ApplicationStatus;
+  match_score: number | null;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApplicationAnalytics {
+  total: number;
+  by_status: Record<string, number>;
+}
+
+export interface ApplicationListResponse {
+  items: ApplicationItem[];
+  analytics: ApplicationAnalytics;
+}
+
+export interface ApplicationCreatePayload {
+  company: string;
+  role: string;
+  status?: ApplicationStatus;
+  match_score?: number | null;
+  notes?: string;
+}
+
+export interface ApplicationUpdatePayload {
+  company?: string;
+  role?: string;
+  status?: ApplicationStatus;
+  match_score?: number | null;
+  notes?: string;
+}

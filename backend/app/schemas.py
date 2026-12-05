@@ -60,3 +60,76 @@ class MatchResponse(BaseModel):
     candidate_skills: list[str]
     contributions: list[SkillContribution]
     explanation: str
+
+
+ApplicationStatus = Literal["Saved", "Applied", "Interviewing", "Offer", "Rejected"]
+
+
+class ApplicationCreate(BaseModel):
+    company: str = Field(..., min_length=1, max_length=160)
+    role: str = Field(..., min_length=1, max_length=160)
+    status: ApplicationStatus = "Saved"
+    match_score: float | None = Field(default=None, ge=0.0, le=100.0)
+    notes: str = Field(default="", max_length=2000)
+
+    @field_validator("company", "role")
+    @classmethod
+    def _strip_required_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field must not be blank.")
+        return cleaned
+
+    @field_validator("notes")
+    @classmethod
+    def _strip_notes(cls, value: str) -> str:
+        return value.strip()
+
+
+class ApplicationUpdate(BaseModel):
+    company: str | None = Field(default=None, min_length=1, max_length=160)
+    role: str | None = Field(default=None, min_length=1, max_length=160)
+    status: ApplicationStatus | None = None
+    match_score: float | None = Field(default=None, ge=0.0, le=100.0)
+    notes: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("company", "role")
+    @classmethod
+    def _strip_optional_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field must not be blank.")
+        return cleaned
+
+    @field_validator("notes")
+    @classmethod
+    def _strip_optional_notes(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
+
+
+class ApplicationResponse(BaseModel):
+    id: int
+    company: str
+    role: str
+    status: ApplicationStatus
+    match_score: float | None
+    notes: str
+    created_at: str
+    updated_at: str
+
+
+class ApplicationAnalytics(BaseModel):
+    total: int
+    by_status: dict[str, int]
+
+
+class ApplicationListResponse(BaseModel):
+    items: list[ApplicationResponse]
+    analytics: ApplicationAnalytics
+
+
+class DeleteResponse(BaseModel):
+    deleted: bool
+    id: int
