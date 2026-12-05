@@ -45,5 +45,5 @@
 ## M7 — Career Mission Control & Agentic AI
 - **Status:** Completed
 - **Artifacts created/updated:** `backend/app/db.py`, `backend/app/schemas.py`, `backend/app/services/missions.py`, `backend/app/main.py`, `backend/tests/test_missions.py`, `frontend/src/components/MissionControl.tsx`, `frontend/src/types.ts`, `frontend/src/api.ts`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`.
-- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `27 passed` (5 bounded roles, role permission checks, per-tool cap = 2, SQLite mission state, explicit approve/reject idempotency, mocked Gemini synthesis, failing tool/timeout fallback); `npm --prefix frontend test` -> `8 passed`; `npm --prefix frontend run build` -> succeeded.
-- **Next step:** M8 — Intelligence Lab, synthetic labeled evaluation (dev vs held-out), context-aware extraction rules, and explainability.
+- **Verification:** `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `27 passed` (offline mission, idempotent approve, reject without DB write, role permission enforcement, per-tool call cap, failed tool & timeout handling, mocked Gemini-assisted mission); `npm --prefix frontend test` -> `8 passed`; `npm --prefix frontend run build` -> succeeded.
+- **Next step:** M8 — Intelligence Lab & evaluation (`>= 24` labeled synthetic cases, dev/held-out split, baseline vs context-aware extraction, micro P/R/F1).
