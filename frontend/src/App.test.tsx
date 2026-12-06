@@ -892,4 +892,30 @@ describe("X Hiring Application", () => {
 
     expect(await screen.findByText(/deterministic backend math in matcher\.py/i)).toBeInTheDocument();
   });
+
+  it("supports browser popstate back navigation and left-edge touch swipe-back gesture", async () => {
+    window.localStorage.clear();
+    window.location.hash = "";
+    const backSpy = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const { act } = await import("@testing-library/react");
+
+    render(<App initialTab="analyzer" />);
+
+    // Navigate to Interview Coach
+    fireEvent.click(screen.getByRole("button", { name: /interview coach/i }));
+    expect(window.location.hash).toBe("#coach");
+
+    // Simulate left-edge swipe right on touch device -> triggers history.back()
+    const shell = document.querySelector(".saas-shell") as HTMLElement;
+    fireEvent.touchStart(shell, { touches: [{ clientX: 18, clientY: 200 }] });
+    fireEvent.touchEnd(shell, { changedTouches: [{ clientX: 120, clientY: 205 }] });
+    expect(backSpy).toHaveBeenCalledTimes(1);
+
+    // Simulate popstate back to analyzer
+    act(() => {
+      window.location.hash = "#analyzer";
+      window.dispatchEvent(new PopStateEvent("popstate", { state: { tab: "analyzer" } }));
+    });
+    expect(screen.getByRole("button", { name: /resume analyzer/i })).toHaveAttribute("aria-current", "page");
+  });
 });

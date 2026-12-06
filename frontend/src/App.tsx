@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type TouchEvent } from "react";
 import {
   analyzeMatch,
   extractResumePdf,
@@ -58,8 +58,32 @@ function parseWeightInput(raw: string): Record<string, number> {
   return weights;
 }
 
-export function App({ initialTab = "overview" }: AppProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
+const VALID_TABS = new Set<TabKey>([
+  "overview",
+  "analyzer",
+  "copilot",
+  "coach",
+  "explorer",
+  "mission",
+  "lab",
+  "tracker",
+  "profile",
+]);
+
+function resolveInitialTab(fallback: TabKey): TabKey {
+  if (typeof window === "undefined") return fallback;
+  const hashTab = window.location.hash.replace(/^#/, "") as TabKey;
+  if (VALID_TABS.has(hashTab)) {
+    return hashTab;
+  }
+  return fallback;
+}
+
+export function App({ initialTab }: AppProps) {
+  const startTab = initialTab ?? resolveInitialTab("overview");
+  const [activeTab, setActiveTab] = useState<TabKey>(startTab);
+  const tabHistoryRef = useRef<TabKey[]>([startTab]);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const [brandSpinKey, setBrandSpinKey] = useState<number>(0);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
@@ -85,6 +109,100 @@ export function App({ initialTab = "overview" }: AppProps) {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  const navigateToTab = useCallback(
+    (nextTab: TabKey, pushHistory = true) => {
+      if (!VALID_TABS.has(nextTab)) return;
+      setActiveTab((prev) => {
+        if (prev === nextTab) return prev;
+        if (pushHistory) {
+          tabHistoryRef.current = [...tabHistoryRef.current, nextTab];
+          if (typeof window !== "undefined") {
+            try {
+              window.history.pushState({ tab: nextTab }, "", `#${nextTab}`);
+            } catch {
+              // Ignore history errors in restricted environments
+            }
+          }
+        }
+        return nextTab;
+      });
+    },
+    []
+  );
+
+  const goBackTab = useCallback(() => {
+    if (tabHistoryRef.current.length > 1) {
+      if (typeof window !== "undefined") {
+        try {
+          window.history.back();
+          return;
+        } catch {
+          // Fall back to in-memory stack
+        }
+      }
+      const nextStack = tabHistoryRef.current.slice(0, -1);
+      const target = nextStack[nextStack.length - 1] ?? "overview";
+      tabHistoryRef.current = nextStack;
+      setActiveTab(target);
+    } else if (activeTab !== "overview") {
+      navigateToTab("overview", true);
+    }
+  }, [activeTab, navigateToTab]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      if (!window.history.state?.tab) {
+        window.history.replaceState({ tab: activeTab }, "", `#${activeTab}`);
+      }
+    } catch {
+      // Ignore history errors
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      const stateTab = event.state?.tab as TabKey | undefined;
+      const hashTab = window.location.hash.replace(/^#/, "") as TabKey;
+      const target = VALID_TABS.has(stateTab as TabKey)
+        ? (stateTab as TabKey)
+        : VALID_TABS.has(hashTab)
+          ? hashTab
+          : "overview";
+      if (tabHistoryRef.current.length > 1) {
+        tabHistoryRef.current = tabHistoryRef.current.slice(0, -1);
+      }
+      setActiveTab(target);
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  function handleTouchStart(event: TouchEvent<HTMLDivElement>) {
+    if (event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    const target = event.target as HTMLElement | null;
+    if (
+      touch.clientX <= 42 &&
+      !target?.closest(".table-wrap, .nav-tabs, .snake-track, input, textarea, select")
+    ) {
+      swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+    } else {
+      swipeStartRef.current = null;
+    }
+  }
+
+  function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || event.changedTouches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = Math.abs(touch.clientY - start.y);
+    if (dx >= 68 && dy < 60) {
+      goBackTab();
+    }
+  }
 
   useEffect(() => {
     const token = getStoredAuthToken();
@@ -220,7 +338,11 @@ export function App({ initialTab = "overview" }: AppProps) {
   const ringOffset = ringCircumference * (1 - scorePct / 100);
 
   return (
-    <div className="saas-shell">
+    <div
+      className="saas-shell"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
       <header className="floating-header">
         <div className="header-inner">
           <button
@@ -229,7 +351,7 @@ export function App({ initialTab = "overview" }: AppProps) {
             aria-label="X Hiring"
             onClick={() => {
               setBrandSpinKey((prev) => prev + 1);
-              setActiveTab("overview");
+              navigateToTab("overview");
             }}
           >
             <span
@@ -247,7 +369,7 @@ export function App({ initialTab = "overview" }: AppProps) {
               className="nav-tab"
               aria-label="Overview"
               aria-current={activeTab === "overview" ? "page" : undefined}
-              onClick={() => setActiveTab("overview")}
+              onClick={() => navigateToTab("overview")}
             >
               Overview
             </button>
@@ -256,7 +378,7 @@ export function App({ initialTab = "overview" }: AppProps) {
               className="nav-tab"
               aria-label="Resume Analyzer"
               aria-current={activeTab === "analyzer" ? "page" : undefined}
-              onClick={() => setActiveTab("analyzer")}
+              onClick={() => navigateToTab("analyzer")}
             >
               Analyzer
             </button>
@@ -265,7 +387,7 @@ export function App({ initialTab = "overview" }: AppProps) {
               className="nav-tab"
               aria-label="Smart Copilot"
               aria-current={activeTab === "copilot" ? "page" : undefined}
-              onClick={() => setActiveTab("copilot")}
+              onClick={() => navigateToTab("copilot")}
             >
               Copilot
               {unreadAlerts > 0 && <span className="badge-count">{unreadAlerts}</span>}
@@ -275,7 +397,7 @@ export function App({ initialTab = "overview" }: AppProps) {
               className="nav-tab"
               aria-label="Interview Coach"
               aria-current={activeTab === "coach" ? "page" : undefined}
-              onClick={() => setActiveTab("coach")}
+              onClick={() => navigateToTab("coach")}
             >
               Coach
             </button>
@@ -284,7 +406,7 @@ export function App({ initialTab = "overview" }: AppProps) {
               className="nav-tab"
               aria-label="Opportunity Explorer"
               aria-current={activeTab === "explorer" ? "page" : undefined}
-              onClick={() => setActiveTab("explorer")}
+              onClick={() => navigateToTab("explorer")}
             >
               Explorer
             </button>
@@ -293,7 +415,7 @@ export function App({ initialTab = "overview" }: AppProps) {
               className="nav-tab"
               aria-label="Mission Control"
               aria-current={activeTab === "mission" ? "page" : undefined}
-              onClick={() => setActiveTab("mission")}
+              onClick={() => navigateToTab("mission")}
             >
               Missions
             </button>
@@ -302,7 +424,7 @@ export function App({ initialTab = "overview" }: AppProps) {
               className="nav-tab"
               aria-label="Intelligence Lab"
               aria-current={activeTab === "lab" ? "page" : undefined}
-              onClick={() => setActiveTab("lab")}
+              onClick={() => navigateToTab("lab")}
             >
               Lab
             </button>
@@ -311,7 +433,7 @@ export function App({ initialTab = "overview" }: AppProps) {
               className="nav-tab"
               aria-label="Application Tracker"
               aria-current={activeTab === "tracker" ? "page" : undefined}
-              onClick={() => setActiveTab("tracker")}
+              onClick={() => navigateToTab("tracker")}
             >
               Tracker
             </button>
@@ -320,7 +442,7 @@ export function App({ initialTab = "overview" }: AppProps) {
               className={`nav-tab ${activeTab === "profile" ? "nav-tab-active" : ""}`}
               aria-label="Profile"
               aria-current={activeTab === "profile" ? "page" : undefined}
-              onClick={() => setActiveTab("profile")}
+              onClick={() => navigateToTab("profile")}
             >
               Profile
             </button>
@@ -330,7 +452,7 @@ export function App({ initialTab = "overview" }: AppProps) {
             <button
               type="button"
               className="btn btn-secondary profile-pill-btn"
-              onClick={() => setActiveTab("profile")}
+              onClick={() => navigateToTab("profile")}
               aria-label={currentUser ? `Profile: ${currentUser.full_name}` : "Sign In"}
             >
               {currentUser ? (
@@ -358,7 +480,7 @@ export function App({ initialTab = "overview" }: AppProps) {
             <button
               type="button"
               className="btn btn-dark"
-              onClick={() => setActiveTab("copilot")}
+              onClick={() => navigateToTab("copilot")}
             >
               Launch Autopilot
             </button>
@@ -370,7 +492,7 @@ export function App({ initialTab = "overview" }: AppProps) {
         <main>
           {activeTab === "overview" && (
             <OverviewDashboard
-              onNavigate={(tab) => setActiveTab(tab)}
+              onNavigate={(tab) => navigateToTab(tab)}
               onUnreadCountChange={setUnreadAlerts}
             />
           )}
@@ -640,7 +762,7 @@ export function App({ initialTab = "overview" }: AppProps) {
               onUnreadCountChange={setUnreadAlerts}
               onStartInterviewPrep={(seed) => {
                 setInterviewSeed(seed);
-                setActiveTab("coach");
+                navigateToTab("coach");
               }}
             />
           )}
@@ -661,7 +783,7 @@ export function App({ initialTab = "overview" }: AppProps) {
             <ApplicationTracker
               onOpenCoach={(seed) => {
                 setInterviewSeed(seed);
-                setActiveTab("coach");
+                navigateToTab("coach");
               }}
             />
           )}
@@ -690,7 +812,7 @@ export function App({ initialTab = "overview" }: AppProps) {
           )}
         </main>
       </div>
-      <XHiringChatbot activeTab={activeTab} onNavigate={(tab) => setActiveTab(tab)} />
+      <XHiringChatbot activeTab={activeTab} onNavigate={(tab) => navigateToTab(tab)} />
     </div>
   );
 }
