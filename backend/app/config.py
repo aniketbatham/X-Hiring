@@ -28,6 +28,7 @@ class Settings:
     gemini_api_key: str | None
     openrouter_api_key: str | None = None
     openrouter_model: str = "openrouter/free"
+    database_url: str | None = None
 
 
 def _parse_bool(value: str | None, default: bool = False) -> bool:
@@ -71,4 +72,7 @@ def get_settings() -> Settings:
         openrouter_api_key=raw_openrouter_key,
         openrouter_model=os.getenv("OPENROUTER_MODEL", "openrouter/free").strip()
         or "openrouter/free",
+        database_url=(os.getenv("DATABASE_URL") or os.getenv("SUPABASE_DB_URL") or None)
+        if not raw_db
+        else None,
     )

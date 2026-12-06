@@ -1,15 +1,77 @@
-"""SQLite persistence helpers and schema initialization."""
+"""SQLite and Supabase Postgres persistence helpers and schema initialization."""
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Any, Iterator
 
 from app.config import get_settings
 
 APPLICATION_STATUSES = ("Saved", "Applied", "Interviewing", "Offer", "Rejected")
+
+_PG_ID_TABLES = ("users", "applications", "copilot_notifications")
+
+
+def _translate_sql_for_postgres(sql: str) -> tuple[str, bool]:
+    """Translate SQLite '?' placeholders and 'INSERT OR IGNORE' to Postgres syntax."""
+    translated = sql.replace("?", "%s")
+    if "INSERT OR IGNORE INTO" in translated.upper():
+        translated = re.sub(r"INSERT\s+OR\s+IGNORE\s+INTO", "INSERT INTO", translated, flags=re.IGNORECASE)
+        if "ON CONFLICT" not in translated.upper():
+            translated = f"{translated.rstrip().rstrip(';')} ON CONFLICT DO NOTHING"
+
+    wants_id = False
+    upper = translated.lstrip().upper()
+    if upper.startswith("INSERT INTO ") and "RETURNING" not in upper and "ON CONFLICT DO NOTHING" not in upper:
+        for tbl in _PG_ID_TABLES:
+            if re.match(rf"INSERT\s+INTO\s+{tbl}\b", translated.lstrip(), flags=re.IGNORECASE):
+                translated = f"{translated.rstrip().rstrip(';')} RETURNING id"
+                wants_id = True
+                break
+    return translated, wants_id
+
+
+class _PostgresCursorWrapper:
+    def __init__(self, cur: Any, lastrowid: int | None = None) -> None:
+        self._cur = cur
+        self.lastrowid = lastrowid
+        self.rowcount = getattr(cur, "rowcount", 0)
+
+    def fetchone(self) -> Any:
+        return self._cur.fetchone()
+
+    def fetchall(self) -> list[Any]:
+        return self._cur.fetchall()
+
+
+class _PostgresConnectionWrapper:
+    is_postgres = True
+
+    def __init__(self, pg_conn: Any) -> None:
+        self._conn = pg_conn
+
+    def execute(self, sql: str, params: tuple[Any, ...] | list[Any] = ()) -> _PostgresCursorWrapper:
+        translated, wants_id = _translate_sql_for_postgres(sql)
+        cur = self._conn.cursor()
+        cur.execute(translated, params)
+        lastrowid = None
+        if wants_id:
+            row = cur.fetchone()
+            if row is not None:
+                lastrowid = int(row["id"])
+        return _PostgresCursorWrapper(cur, lastrowid=lastrowid)
+
+    def commit(self) -> None:
+        self._conn.commit()
+
+    def rollback(self) -> None:
+        self._conn.rollback()
+
+    def close(self) -> None:
+        self._conn.close()
 
 
 def resolve_db_path(db_path: Path | None = None) -> Path:
@@ -19,7 +81,24 @@ def resolve_db_path(db_path: Path | None = None) -> Path:
 
 
 @contextmanager
-def get_connection(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
+def get_connection(db_path: Path | None = None) -> Iterator[Any]:
+    settings = get_settings()
+    if db_path is None and settings.database_url:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        pg_conn = psycopg.connect(settings.database_url, row_factory=dict_row, prepare_threshold=None)
+        wrapped = _PostgresConnectionWrapper(pg_conn)
+        try:
+            yield wrapped
+            wrapped.commit()
+        except Exception:
+            wrapped.rollback()
+            raise
+        finally:
+            wrapped.close()
+        return
+
     resolved = resolve_db_path(db_path)
     conn = sqlite3.connect(str(resolved), check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -41,6 +120,10 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, definition
 
 def init_db(db_path: Path | None = None) -> None:
     """Create application, profile, and mission tables idempotently."""
+    settings = get_settings()
+    if db_path is None and settings.database_url:
+        # Supabase Postgres schema is managed via migrations.
+        return
     with get_connection(db_path) as conn:
         conn.execute(
             """
