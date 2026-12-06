@@ -121,3 +121,11 @@
   - `npm --prefix frontend test` -> `16 passed` (`src/App.test.tsx`, 16/16)
   - `npm --prefix frontend run build` -> `tsc -b && vite build` succeeded (`40 modules transformed`, `308ms`)
   - `PYTHONPATH=backend backend/.venv/bin/python -m pytest backend/tests -q` -> `42 passed, 3 warnings in 0.67s`
+
+### Supabase Backend Integration (2026-12-06)
+- Created `public` schema tables (`users`, `applications`, `missions`, `mission_actions`, `qualification_profiles`, `user_qualification_profiles`, `copilot_notifications`) with RLS enabled in Supabase project `X-Hiring` (`edhoxpmeafhupdumazfb`) via migration `init_x_hiring_schema`.
+- Deployed `x-hiring-db` Edge Function on Supabase and wired `_SupabaseBridgeConnection` + `_PostgresConnectionWrapper` in `backend/app/db.py` & `backend/app/config.py`.
+- Configured `SUPABASE_DB_BRIDGE_URL` and encrypted `SUPABASE_DB_BRIDGE_SECRET` in local `backend/.env` and Vercel project env vars.
+- Verification:
+  - `cd backend && .venv/bin/python -m pytest -q` -> `42 passed`
+  - Live `POST /auth/demo` & `GET /profile` against Supabase `X-Hiring` -> `200 OK` (`id=2`, `alex.chen@xhiring.dev`)

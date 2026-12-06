@@ -29,6 +29,8 @@ class Settings:
     openrouter_api_key: str | None = None
     openrouter_model: str = "openrouter/free"
     database_url: str | None = None
+    supabase_bridge_url: str | None = None
+    supabase_bridge_secret: str | None = None
 
 
 def _parse_bool(value: str | None, default: bool = False) -> bool:
@@ -73,6 +75,12 @@ def get_settings() -> Settings:
         openrouter_model=os.getenv("OPENROUTER_MODEL", "openrouter/free").strip()
         or "openrouter/free",
         database_url=(os.getenv("DATABASE_URL") or os.getenv("SUPABASE_DB_URL") or None)
+        if not raw_db
+        else None,
+        supabase_bridge_url=(os.getenv("SUPABASE_DB_BRIDGE_URL") or None)
+        if not raw_db
+        else None,
+        supabase_bridge_secret=(os.getenv("SUPABASE_DB_BRIDGE_SECRET") or None)
         if not raw_db
         else None,
     )

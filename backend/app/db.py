@@ -15,9 +15,20 @@ APPLICATION_STATUSES = ("Saved", "Applied", "Interviewing", "Offer", "Rejected")
 _PG_ID_TABLES = ("users", "applications", "copilot_notifications")
 
 
-def _translate_sql_for_postgres(sql: str) -> tuple[str, bool]:
+def _translate_sql_for_postgres(sql: str, dollar_params: bool = False) -> tuple[str, bool]:
     """Translate SQLite '?' placeholders and 'INSERT OR IGNORE' to Postgres syntax."""
-    translated = sql.replace("?", "%s")
+    if dollar_params:
+        idx = 0
+
+        def _repl(_match: re.Match[str]) -> str:
+            nonlocal idx
+            idx += 1
+            return f"${idx}"
+
+        translated = re.sub(r"\?", _repl, sql)
+    else:
+        translated = sql.replace("?", "%s")
+
     if "INSERT OR IGNORE INTO" in translated.upper():
         translated = re.sub(r"INSERT\s+OR\s+IGNORE\s+INTO", "INSERT INTO", translated, flags=re.IGNORECASE)
         if "ON CONFLICT" not in translated.upper():
@@ -74,6 +85,61 @@ class _PostgresConnectionWrapper:
         self._conn.close()
 
 
+class _BridgeCursorWrapper:
+    def __init__(self, rows: list[dict[str, Any]], rowcount: int, lastrowid: int | None = None) -> None:
+        self._rows = rows
+        self.rowcount = rowcount
+        self.lastrowid = lastrowid
+
+    def fetchone(self) -> dict[str, Any] | None:
+        return self._rows[0] if self._rows else None
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        return list(self._rows)
+
+
+class _SupabaseBridgeConnection:
+    """Executes parameterized SQL against Supabase via the x-hiring-db Edge Function."""
+
+    def __init__(self, bridge_url: str, bridge_secret: str) -> None:
+        self._url = bridge_url
+        self._secret = bridge_secret
+
+    def execute(self, sql: str, params: tuple[Any, ...] | list[Any] = ()) -> _BridgeCursorWrapper:
+        import httpx
+
+        translated, wants_id = _translate_sql_for_postgres(sql, dollar_params=True)
+        resp = httpx.post(
+            self._url,
+            headers={
+                "Content-Type": "application/json",
+                "x-bridge-secret": self._secret,
+            },
+            json={"sql": translated, "params": list(params)},
+            timeout=15.0,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        if "error" in data:
+            raise RuntimeError(str(data["error"]))
+        first = (data.get("results") or [{}])[0]
+        rows = first.get("rows") or []
+        count = int(first.get("count") or 0)
+        lastrowid = None
+        if wants_id and rows and "id" in rows[0]:
+            lastrowid = int(rows[0]["id"])
+        return _BridgeCursorWrapper(rows=rows, rowcount=count, lastrowid=lastrowid)
+
+    def commit(self) -> None:
+        return None
+
+    def rollback(self) -> None:
+        return None
+
+    def close(self) -> None:
+        return None
+
+
 def resolve_db_path(db_path: Path | None = None) -> Path:
     path = db_path if db_path is not None else get_settings().db_path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,6 +165,17 @@ def get_connection(db_path: Path | None = None) -> Iterator[Any]:
             wrapped.close()
         return
 
+    if db_path is None and settings.supabase_bridge_url and settings.supabase_bridge_secret:
+        bridge = _SupabaseBridgeConnection(
+            bridge_url=settings.supabase_bridge_url,
+            bridge_secret=settings.supabase_bridge_secret,
+        )
+        try:
+            yield bridge
+        finally:
+            bridge.close()
+        return
+
     resolved = resolve_db_path(db_path)
     conn = sqlite3.connect(str(resolved), check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -121,7 +198,9 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, definition
 def init_db(db_path: Path | None = None) -> None:
     """Create application, profile, and mission tables idempotently."""
     settings = get_settings()
-    if db_path is None and settings.database_url:
+    if db_path is None and (
+        settings.database_url or (settings.supabase_bridge_url and settings.supabase_bridge_secret)
+    ):
         # Supabase Postgres schema is managed via migrations.
         return
     with get_connection(db_path) as conn:
